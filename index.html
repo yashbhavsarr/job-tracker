@@ -1,75 +1,122 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>JobTrack</title>
-  <link rel="icon" href="data:,">
-  <link rel="stylesheet" href="style.css">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Organize every application, follow your progress and turn your job search into a clear plan with JobTrack.">
+<meta name="theme-color" content="#192d2a">
+<title>JobTrack — Your next chapter starts here</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+<script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script defer src="app.js"></script>
 </head>
 <body>
-  <header>
-    <h1>JobTrack</h1>
-    <p>Keep every application in one place</p>
+<div id="landing">
+  <header class="site-nav shell">
+    <a href="#" class="brand" aria-label="JobTrack home"><span class="brand-mark"><i></i><i></i><i></i></span>Job<span>Track</span><b>.</b></a>
+    <nav aria-label="Main navigation"><a href="#features">Features</a><a href="#how-it-works">How it works</a><a href="#faq">FAQ</a></nav>
+    <div class="nav-actions"><button class="btn plain" data-auth="login">Log in</button><button class="btn primary small" data-auth="signup">Get started</button></div>
   </header>
-
   <main>
-    <form id="auth-form" class="card">
-      <h2>Welcome</h2>
-      <input id="username" placeholder="Your name (for new accounts)" maxlength="30">
-      <input type="email" id="email" placeholder="Email" required>
-      <input type="password" id="password" placeholder="Password" minlength="6" required>
-      <button type="submit">Log in</button>
-      <button type="button" id="signup" class="secondary">Create account</button>
-    </form>
+    <section class="hero shell">
+      <div class="hero-copy">
+        <div class="eyebrow"><span class="signal"></span> THE SMARTER JOB SEARCH</div>
+        <h1>Make your next<br class="wide-only"> move <em>count.</em></h1>
+        <p>Stop losing track of applications. Organize your job search, see exactly where you stand, and stay focused on landing the right role.</p>
+        <div class="hero-actions"><button class="btn primary large" data-auth="signup">Create free account</button><button class="btn outline large" data-demo>Explore live demo</button></div>
+        <div class="hero-detail"><span class="check">✓</span> No credit card required <span class="hero-dot"></span> Free to get started</div>
+      </div>
+      <div class="hero-art" aria-label="Illustration of the JobTrack application dashboard">
+        <div class="art-grid"></div>
+        <div class="preview-window">
+          <div class="preview-top"><div class="window-dots"><i></i><i></i><i></i></div><span>jobtrack / workspace</span><span>●</span></div>
+          <div class="preview-main">
+            <aside class="preview-sidebar">
+              <div class="preview-logo"><span class="brand-mark tiny"><i></i><i></i><i></i></span> JobTrack.</div>
+              <div class="preview-side-active">▦ &nbsp; Overview</div><div>▤ &nbsp; Applications</div><div>▥ &nbsp; Pipeline</div><div>▧ &nbsp; Analytics</div>
+              <div class="preview-side-bottom">○ &nbsp; Settings</div>
+            </aside>
+            <div class="preview-content">
+              <div class="preview-heading"><div><small>YOUR WORKSPACE</small><h3>Welcome back, Alex.</h3><span>Here's your job search at a glance.</span></div><div class="preview-add">+ New application</div></div>
+              <div class="preview-stats">
+                <div><small>Total applications</small><strong>24</strong><span class="mini-tag">+3 this week</span></div>
+                <div><small>Interviews</small><strong>6</strong><span class="mini-tag amber">In progress</span></div>
+                <div><small>Offers</small><strong>2</strong><span class="mini-tag">Great progress</span></div>
+              </div>
+              <div class="preview-chart"><div><strong>Application activity</strong><span>Last 7 days</span></div><div class="preview-bars"><i style="--h:27%"></i><i style="--h:60%"></i><i style="--h:43%"></i><i style="--h:83%"></i><i style="--h:62%"></i><i style="--h:92%"></i><i style="--h:70%"></i></div><div class="preview-days"><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span><span>S</span></div></div>
+              <div class="preview-recent"><strong>Recent applications</strong><div><span class="company-avatar mint">S</span><span><b>Software Engineer</b><small>Studio North</small></span><span class="status-chip interview">Interview</span></div><div><span class="company-avatar purple">A</span><span><b>Frontend Developer</b><small>Acme Labs</small></span><span class="status-chip applied">Applied</span></div></div>
+            </div>
+          </div>
+        </div>
+        <div class="floating-card"><div class="floating-icon">✓</div><div><b>Application updated</b><span>You're one step closer.</span></div></div>
+        
+      </div>
+    </section>
+    <section class="feature-strip"><div class="shell strip-inner"><span>Everything you need to move forward.</span><div>Organized applications</div><div>Clear pipeline</div><div>Actionable insights</div></div></section>
+    <section class="features shell" id="features">
+      <div class="section-head"><div class="eyebrow">BUILT FOR THE JOB SEARCH</div><h2>One place for every<br> opportunity.</h2><p>Less time managing spreadsheets. More time preparing for your next interview.</p></div>
+      <div class="feature-grid">
+        <article class="feature-card"><div class="feature-visual fv-list"><div class="fv-row"><span class="company-avatar mint">S</span><span><b>Salesforce Developer</b><small>Studio North</small></span><span class="status-chip applied">Applied</span></div><div class="fv-row"><span class="company-avatar purple">A</span><span><b>Frontend Developer</b><small>Acme Labs</small></span><span class="status-chip interview">Interview</span></div></div><h3>Everything in view</h3><p>Log applications in seconds and find the role you want with searchable, sortable lists.</p></article>
+        <article class="feature-card"><div class="feature-visual fv-board"><div><small>● Applied</small><span>Backend Engineer</span><span>Product Intern</span></div><div><small>● Interview</small><span>Developer</span></div><div><small>● Offer</small><span>Associate Engineer</span></div></div><h3>See your pipeline</h3><p>Move roles between stages as your search progresses and keep your next steps clear.</p></article>
+        <article class="feature-card"><div class="feature-visual fv-chart"><div><b>Application breakdown</b><span>All time</span></div><div class="fv-bars"><i style="--w:85%;--c:#548a72"></i><i style="--w:60%;--c:#d6ba77"></i><i style="--w:35%;--c:#769cdb"></i><i style="--w:46%;--c:#d9a3a5"></i></div></div><h3>Understand your progress</h3><p>Track your application volume, interviews, and offers with straightforward insights.</p></article>
+      </div>
+    </section>
+    <section class="steps-section" id="how-it-works"><div class="shell steps-inner"><div><div class="eyebrow light">HOW IT WORKS</div><h2>Build momentum,<br>one application<br>at a time.</h2><button class="btn lime" data-demo>Try the workspace</button></div><div class="steps"><article><span>1</span><div><h3>Add a role</h3><p>Enter the company, position, application date and current status.</p></div></article><article><span>2</span><div><h3>Keep it updated</h3><p>Change stages as you hear back from companies, and manage your applications in one place.</p></div></article><article><span>3</span><div><h3>Review your progress</h3><p>Use the dashboard and analytics to see where your effort is going.</p></div></article></div></div></section>
+    <section class="faq-section shell" id="faq"><div class="section-head"><div class="eyebrow">GOOD TO KNOW</div><h2>Frequently asked questions.</h2></div><div class="faq-list">
+      <details><summary>What can I track with JobTrack?</summary><p>Track companies, roles, application dates and the status of each opportunity, from applied to interview, offer or rejection.</p></details>
+      <details><summary>Do I need an account to try it?</summary><p>No. The interactive demo uses sample applications stored in your browser. Create an account to access your own cloud-backed workspace.</p></details>
+      <details><summary>Can I download my applications?</summary><p>Yes. Export your application records as a CSV file to use in a spreadsheet or keep for your own records.</p></details>
+      <details><summary>Can I use JobTrack on my phone?</summary><p>Yes. The landing page, workspace, forms and pipeline adapt to a smaller screen.</p></details>
+    </div></section>
+    <section class="bottom-cta shell"><div><h2>Your next chapter starts here.</h2><p>Give your job search a place to grow.</p></div><button class="btn lime large" data-auth="signup">Get started for free</button></section>
+  </main>
+  <footer class="shell footer"><a href="#" class="brand"><span class="brand-mark"><i></i><i></i><i></i></span>Job<span>Track</span><b>.</b></a><span>JobTrack · Built for your next move.</span><button class="btn plain" data-auth="login">Log in</button></footer>
+</div>
 
-    <div id="app" hidden>
-      <div class="topbar">
-  <strong id="user-name"></strong>
-  <div class="actions">
-    <button id="rename" class="secondary">Change name</button>
-    <button id="logout" class="secondary">Log out</button>
+<div id="workspace" hidden>
+  <aside class="sidebar" id="sidebar">
+    <button class="brand workspace-brand" id="home-brand"><span class="brand-mark"><i></i><i></i><i></i></span>Job<span>Track</span><b>.</b></button>
+    <div class="sidebar-label">WORKSPACE</div>
+    <nav class="workspace-nav" aria-label="Workspace navigation">
+      <button data-view="overview" class="active"><span class="nav-icon">▦</span>Overview</button>
+      <button data-view="applications"><span class="nav-icon">▤</span>Applications<span id="side-count" class="nav-count">0</span></button>
+      <button data-view="pipeline"><span class="nav-icon">▥</span>Pipeline</button>
+      <button data-view="analytics"><span class="nav-icon">◷</span>Analytics</button>
+    </nav>
+    <div class="sidebar-label utility-label">PREFERENCES</div>
+    <nav class="workspace-nav"><button data-view="settings"><span class="nav-icon">⚙</span>Settings</button><button id="export-side"><span class="nav-icon">⇩</span>Export CSV</button></nav>
+    <div class="sidebar-bottom"><button id="profile-side" class="profile"><span id="profile-avatar" class="profile-avatar">D</span><span><b id="profile-name">Demo user</b><small id="profile-mode">Local demo</small></span><span class="profile-menu">···</span></button></div>
+  </aside>
+  <div id="sidebar-overlay" class="sidebar-overlay" hidden></div>
+  <div class="workspace-body">
+    <header class="workspace-top"><div class="breadcrumb"><button id="mobile-menu" class="icon-btn mobile-menu" aria-label="Open navigation">☰</button><span>Workspace</span><span class="crumb-divider">/</span><b id="breadcrumb">Overview</b></div><div class="workspace-top-actions"><span id="connection-badge" class="connection"><i></i> Local demo</span><button id="top-add" class="btn primary">+ <span>New application</span></button></div></header>
+    <main class="workspace-content">
+      <div id="demo-banner" class="demo-banner" hidden><span><b>You're exploring the demo.</b> Your changes stay in this browser.</span><button class="btn plain" data-auth="signup">Create account</button></div>
+      <div id="load-error" class="error-banner" hidden><span id="load-error-message"></span><button id="retry-load" class="btn outline small">Retry</button></div>
+      <div class="page-header"><div><div class="eyebrow app-eyebrow" id="view-eyebrow">YOUR CAREER WORKSPACE</div><h1 id="view-title">Overview</h1><p id="view-subtitle">Track every opportunity and see your progress clearly.</p></div><div id="page-header-actions"></div></div>
+      <section id="view-overview" class="view">
+        <div id="overview-stats" class="stat-grid"></div>
+        <div class="overview-panels">
+          <article class="panel activity-panel"><div class="panel-heading"><div><h2>Application activity</h2><p>Applications submitted over time</p></div><select class="compact-select" id="activity-range" aria-label="Activity period"><option value="7">Last 7 days</option><option value="14">Last 14 days</option><option value="30">Last 30 days</option></select></div><div id="activity-chart" class="activity-chart"></div></article>
+          <article class="panel stages-panel"><div class="panel-heading"><div><h2>Current pipeline</h2><p>Applications by status</p></div></div><div id="stage-chart"></div><button class="text-link" data-go="pipeline">View pipeline</button></article>
+        </div>
+        <article class="panel recent-panel"><div class="panel-heading"><div><h2>Recent applications</h2><p>Your latest submitted opportunities</p></div><button class="btn outline small" data-go="applications">View all</button></div><div id="recent-table"></div></article>
+      </section>
+      <section id="view-applications" class="view" hidden>
+        <div class="panel applications-panel"><div class="list-toolbar"><label class="searchbox"><span>⌕</span><input id="search" type="search" placeholder="Search companies or roles..." aria-label="Search applications"></label><div class="list-filters"><select id="filter" aria-label="Filter by status"><option value="All">All statuses</option><option>Applied</option><option>Interview</option><option>Offer</option><option>Rejected</option></select><select id="sort" aria-label="Sort applications"><option value="newest">Newest first</option><option value="oldest">Oldest first</option><option value="company">Company A–Z</option><option value="role">Role A–Z</option></select><button id="export-list" class="btn outline small">⇩ Export</button></div></div><div class="table-meta" id="table-meta"></div><div id="applications-table"></div><div id="pagination" class="pagination"></div></div>
+      </section>
+      <section id="view-pipeline" class="view" hidden><div class="pipeline-intro"><span>Move applications between stages by dragging a card, or edit its status.</span><label class="searchbox board-search"><span>⌕</span><input id="pipeline-search" type="search" placeholder="Search pipeline" aria-label="Search pipeline"></label></div><div id="pipeline-board" class="pipeline-board"></div></section>
+      <section id="view-analytics" class="view" hidden><div id="analytics-stats" class="stat-grid"></div><div class="overview-panels"><article class="panel"><div class="panel-heading"><div><h2>Monthly activity</h2><p>Applications in the past six calendar months</p></div></div><div id="monthly-chart" class="activity-chart"></div></article><article class="panel"><div class="panel-heading"><div><h2>Status distribution</h2><p>Current status of all applications</p></div></div><div id="analytics-stages"></div></article></div><article class="panel company-panel"><div class="panel-heading"><div><h2>Top companies</h2><p>Where you've applied most often</p></div></div><div id="company-breakdown"></div></article></section>
+      <section id="view-settings" class="view" hidden><article class="panel settings-panel"><div class="panel-heading"><div><h2>Profile</h2><p>Manage your workspace identity.</p></div></div><form id="profile-form" class="settings-form"><label>Display name<input id="display-name" maxlength="30" required></label><label>Email<input id="profile-email" disabled></label><button class="btn primary" type="submit">Save changes</button></form></article><article class="panel settings-panel"><div class="panel-heading"><div><h2>Data & account</h2><p>Keep a copy of your applications or manage your session.</p></div></div><div class="settings-row"><div><b>Export applications</b><p>Download all your application records to CSV.</p></div><button class="btn outline" id="settings-export">Export CSV</button></div><div id="demo-reset-row" class="settings-row" hidden><div><b>Reset demo data</b><p>Restore the illustrative sample applications.</p></div><button class="btn outline" id="reset-demo">Reset demo</button></div><div id="password-row" class="settings-row" hidden><div><b>Password</b><p>Send a password reset email.</p></div><button class="btn outline" id="reset-password">Reset password</button></div><div class="settings-row"><div><b id="signout-heading">Leave workspace</b><p id="signout-description">Return to the JobTrack home page.</p></div><button class="btn danger-outline" id="logout">Leave demo</button></div></article></section>
+    </main>
   </div>
 </div>
 
-      <div id="counts"></div>
+<dialog id="auth-dialog" class="modal auth-modal"><div class="modal-top"><a class="brand" href="#" tabindex="-1"><span class="brand-mark"><i></i><i></i><i></i></span>Job<span>Track</span><b>.</b></a><button class="icon-btn close-modal" data-close="auth-dialog" aria-label="Close">×</button></div><h2 id="auth-title">Welcome back.</h2><p id="auth-subtitle">Log in to your career workspace.</p><form id="auth-form" class="form-stack"><label id="auth-name-label" hidden>Your name<input id="username" maxlength="30" placeholder="Alex Morgan" autocomplete="name"></label><label id="auth-email-label">Email address<input type="email" id="email" placeholder="you@example.com" autocomplete="email" required></label><label id="auth-password-label">Password<div class="password-field"><input type="password" id="password" placeholder="At least 6 characters" minlength="6" autocomplete="current-password" required><button id="toggle-password" type="button" class="password-toggle" aria-label="Show password">Show</button></div></label><button type="button" id="forgot-password" class="text-link forgot">Forgot password?</button><p class="form-message" id="auth-message" role="status" hidden></p><button class="btn primary full" id="auth-submit" type="submit">Log in</button></form><div class="auth-switch" id="auth-switch">New to JobTrack? <button class="text-link" data-auth="signup">Create an account</button></div><div class="auth-demo"><span>Just looking around?</span><button class="text-link" data-demo>Explore the demo</button></div></dialog>
 
-      <form id="job-form" class="card">
-        <h2>Application details</h2>
-        <div class="grid">
-          <input id="company" placeholder="Company" required>
-          <input id="role" placeholder="Role" required>
-          <select id="status">
-            <option>Applied</option>
-            <option>Interview</option>
-            <option>Offer</option>
-            <option>Rejected</option>
-          </select>
-          <input type="date" id="applied_on" required>
-        </div>
-        <div class="actions">
-          <button type="submit">Save</button>
-          <button type="reset" class="secondary">Clear</button>
-        </div>
-      </form>
-
-      <div class="topbar">
-        <h2>My applications</h2>
-        <select id="filter">
-          <option>All</option>
-          <option>Applied</option>
-          <option>Interview</option>
-          <option>Offer</option>
-          <option>Rejected</option>
-        </select>
-      </div>
-      <ul id="list"></ul>
-    </div>
-
-    <p id="message" role="status"></p>
-  </main>
-
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="app.js"></script>
+<dialog id="job-dialog" class="modal job-modal"><div class="modal-top"><div><h2 id="job-dialog-title">New application</h2><p id="job-dialog-subtitle">Add an opportunity to your workspace.</p></div><button class="icon-btn close-modal" data-close="job-dialog" aria-label="Close">×</button></div><form id="job-form" class="form-stack"><label>Company<input id="company" placeholder="e.g. Salesforce" maxlength="120" required></label><label>Role<input id="role" placeholder="e.g. Salesforce Developer" maxlength="160" required></label><div class="form-grid"><label>Status<select id="status"><option>Applied</option><option>Interview</option><option>Offer</option><option>Rejected</option></select></label><label>Application date<input type="date" id="applied_on" required></label></div><p class="form-message" id="job-message" role="status" hidden></p><div class="modal-actions"><button type="button" class="btn outline" data-close="job-dialog">Cancel</button><button type="submit" class="btn primary" id="job-submit">Save application</button></div></form></dialog>
+<dialog id="confirm-dialog" class="modal confirm-modal"><div class="modal-top"><h2 id="confirm-title">Confirm action</h2><button class="icon-btn" data-close="confirm-dialog" aria-label="Close">×</button></div><p id="confirm-text"></p><div class="modal-actions"><button class="btn outline" data-close="confirm-dialog">Cancel</button><button class="btn danger" id="confirm-action">Confirm</button></div></dialog>
+<div id="toast" class="toast" role="status" aria-live="polite" hidden><span id="toast-icon">✓</span><span id="toast-text"></span><button class="icon-btn" id="dismiss-toast" aria-label="Dismiss message">×</button></div>
 </body>
 </html>
