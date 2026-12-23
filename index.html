@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>JobTrack</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1>JobTrack</h1>
+    <p>Keep every application in one place</p>
+  </header>
+
+  <main>
+    <form id="auth-form" class="card">
+      <h2>Welcome</h2>
+      <input id="username" placeholder="Your name (for new accounts)" maxlength="30">
+      <input type="email" id="email" placeholder="Email" required>
+      <input type="password" id="password" placeholder="Password" minlength="6" required>
+      <button type="submit">Log in</button>
+      <button type="button" id="signup" class="secondary">Create account</button>
+    </form>
+
+    <div id="app" hidden>
+      <div class="topbar">
+  <strong id="user-name"></strong>
+  <div class="actions">
+    <button id="rename" class="secondary">Change name</button>
+    <button id="logout" class="secondary">Log out</button>
+  </div>
+</div>
+
+      <div id="counts"></div>
+
+      <form id="job-form" class="card">
+        <h2>Application details</h2>
+        <div class="grid">
+          <input id="company" placeholder="Company" required>
+          <input id="role" placeholder="Role" required>
+          <select id="status">
+            <option>Applied</option>
+            <option>Interview</option>
+            <option>Offer</option>
+            <option>Rejected</option>
+          </select>
+          <input type="date" id="applied_on" required>
+        </div>
+        <div class="actions">
+          <button type="submit">Save</button>
+          <button type="reset" class="secondary">Clear</button>
+        </div>
+      </form>
+
+      <div class="topbar">
+        <h2>My applications</h2>
+        <select id="filter">
+          <option>All</option>
+          <option>Applied</option>
+          <option>Interview</option>
+          <option>Offer</option>
+          <option>Rejected</option>
+        </select>
+      </div>
+      <ul id="list"></ul>
+    </div>
+
+    <p id="message" role="status"></p>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="app.js"></script>
+</body>
+</html>
