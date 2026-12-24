@@ -1,36 +1,56 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# JobTrack 2.0
 
-## Getting Started
+Phase 0 provides a minimal App Router shell. It runs without credentials or paid services.
+The stack is Next.js 16, React 19, strict TypeScript 5, Tailwind CSS 4 and ESLint 10.
+Supabase is planned for the backend. The SDK is not installed yet.
+For future Vercel deployment, use `web/` as the project root.
 
-First, run the development server:
+## Local development
 
-```bash
+Use Node.js 22 (tested with 22.18.0) and npm. Start at the repository root on `develop-v2`.
+
+```sh
+cd web
+npm ci
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open [localhost:3000](http://localhost:3000). Stop the server with Ctrl+C.
+Run the following from `web/` before review.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```sh
+npm run lint
+npm run build
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Run `npm start` after a successful build to preview production locally.
 
-## Learn More
+## Environment
 
-To learn more about Next.js, take a look at the following resources:
+When connecting Supabase, copy `.env.example` to `.env.local` beside `package.json`.
+In PowerShell, use `Copy-Item .env.example .env.local` on first setup.
+Fill in the project URL in `NEXT_PUBLIC_SUPABASE_URL` and the publishable key
+in `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`. Restart the dev server after edits.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Next.js bundles public values into browser code at build time. Never put a secret
+or service-role key in a `NEXT_PUBLIC_` variable. Keep the tracked template blank.
+Use the same public variable names in Vercel project settings before building.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Source layout
 
-## Deploy on Vercel
+| Path | Responsibility |
+| --- | --- |
+| `public/` | Static files served from the site root |
+| `src/app/` | Routes, layouts, metadata and global styles |
+| `src/components/` | Reusable UI shared across features |
+| `src/features/` | Domain-specific UI, logic, hooks and types |
+| `src/hooks/` | React hooks shared across features |
+| `src/lib/` | Shared utilities safe for browser and server |
+| `src/server/` | Server-only integrations, data access and private configuration |
+| `src/types/` | TypeScript contracts shared across domains |
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Use `@/` for imports rooted at `src/`. Keep routes thin and move code into shared
+folders only when multiple consumers need it. Use kebab-case for feature directories,
+PascalCase for React components, and camelCase for functions. Follow App Router
+filenames such as `page.tsx` and `layout.tsx`. Each shared folder has a short guide
+to its boundaries.
