@@ -19,7 +19,7 @@ The frontend runs without credentials or paid services. Use `web/` as the Vercel
 The demo starts with 16 fictional records and a weekly goal of 10. Use sample values only.
 The workspace holds changes in memory across client-side navigation. Refreshing or leaving
 the workspace discards edits. Reset restores the original records and goal after confirmation.
-Only the theme preference is saved locally. There is no authentication, database or backend API.
+Only the theme preference is saved locally. The frontend does not use authentication, a database or backend APIs.
 
 Current status includes every record. Submission totals and trends exclude roles only ever saved.
 The week starts on Monday in the browser's local time zone. Interviews and offers use recorded
@@ -56,16 +56,58 @@ npm run build
 
 Run `npm start` after a successful build to preview production locally.
 
-## Environment
+## Supabase setup
 
-When connecting Supabase, copy `.env.example` to `.env.local` beside `package.json`.
-In PowerShell, use `Copy-Item .env.example .env.local` on first setup.
-Fill in the project URL in `NEXT_PUBLIC_SUPABASE_URL` and the publishable key
-in `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`. Restart the dev server after edits.
+The landing page, account previews and demo run without Supabase. The clients validate
+configuration only when called. No page currently calls them.
 
-Next.js bundles public values into browser code at build time. Never put a secret
-or service-role key in a `NEXT_PUBLIC_` variable. Keep the tracked template blank.
-Use the same public variable names in Vercel project settings before building.
+1. Open the Supabase project and find the project URL in Connect and the publishable key in Settings → API Keys.
+2. From `web/`, copy `.env.example` to `.env.local` if the local file does not exist.
+   In PowerShell use `Copy-Item .env.example .env.local`.
+3. Set `NEXT_PUBLIC_SUPABASE_URL` to the HTTPS project origin and
+   `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` to the key starting with `sb_publishable_`.
+4. Restart `npm run dev` after changes. Keep the template empty and local values out of Git.
+
+For Vercel, set both variables in Project Settings → Environment Variables for each
+deployment environment that uses Supabase. Next.js embeds public values during the build,
+so rebuild after changing them. Never put a secret key, service-role key or database
+password in a public variable.
+
+### Client responsibilities
+
+- `src/lib/supabase/client.ts` exports `createClient()` for browser code. The SSR package
+  reuses the browser instance. Automatic token refresh and URL session detection are disabled.
+- `src/lib/supabase/server.ts` exports an async `createClient()` for server code. Call it
+  within a request. It awaits Next.js cookies and creates a request-scoped client.
+  Server Components can read cookies. Only Server Actions and Route Handlers can write them.
+- `src/lib/supabase/config.ts` validates both public values without including them in errors.
+
+Both clients use the generated `Database` type. The demo remains independent of Supabase.
+Authentication and session refresh are disabled.
+
+## Database migrations
+
+The [canonical migration](supabase/migrations/20261224114525_jobtrack_initial.sql) creates nine tables and 31 ownership
+policies in one transaction. The SQL drafts in `docs/` are historical references.
+The pinned Supabase CLI 3.8.0 uses `supabase/config.jsonc` for local configuration.
+The CLI is linked to jobtrack-v2. Migration `20261224114525` is deployed.
+The [hosted verification report](docs/hosted-verification.md) covers the catalog, anonymous
+access and type checks. The project owner confirmed that both test users signed in and
+that own-record creation, reading and updating, cross-user isolation, forged ownership
+prevention, foreign-key checks and status history checks passed. Deletion and cleanup
+passed, leaving neither test account with visible application records.
+
+From `web/`, run `npm ci` and `npx supabase --version`. With a Docker-compatible runtime,
+use `npx supabase start` for a fresh local stack. Create future migrations with
+`npx supabase migration new descriptive_name`. After applying migrations locally,
+generate public types with `npx supabase gen types typescript --schema public`.
+Check the output before replacing `src/types/database.ts`.
+
+The [migration workflow](docs/database-migrations.md) describes testing with standalone
+PostgreSQL, safe type generation and the Phase 2.5 approval and deployment
+procedure. Never run the test bootstrap or fixtures against a hosted project.
+See the [schema](docs/database-schema.md) and [security guide](docs/database-security.md)
+for the field mappings, grants and tests.
 
 ## Source layout
 
