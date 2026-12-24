@@ -1,1 +1,67 @@
-@import "tailwindcss";
+﻿@import "tailwindcss";
+
+@theme inline {
+  --color-paper: var(--paper);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-panel: var(--panel);
+  --color-line: var(--line);
+  --color-brand: var(--brand);
+  --color-lime: #c7ed85;
+  --font-sans: Inter, ui-sans-serif, system-ui, sans-serif;
+  --spacing-section: clamp(4rem, 8vw, 7rem);
+  --radius-card: 1.25rem;
+}
+
+:root {
+  color-scheme: light;
+  --paper: #f8faf6;
+  --ink: #142f27;
+  --muted: #52675e;
+  --panel: white;
+  --line: #dce5dd;
+  --brand: #21634d;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --paper: #0e211b;
+  --ink: #f1f8ef;
+  --muted: #b6c9be;
+  --panel: #18332a;
+  --line: #365147;
+  --brand: #c7ed85;
+}
+
+@layer base {
+  body { @apply bg-paper text-ink antialiased; }
+  button, summary { cursor: pointer; }
+  :focus-visible { outline: 3px solid var(--brand); outline-offset: 4px; }
+  summary::-webkit-details-marker { display: none; }
+  @media (prefers-reduced-motion: no-preference) {
+    html { scroll-behavior: smooth; }
+  }
+}
+
+@layer components {
+  .shell { @apply mx-auto w-[90%] max-w-7xl; }
+  .heading { @apply text-4xl font-semibold tracking-tight sm:text-5xl; }
+  .eyebrow { @apply text-xs font-bold uppercase tracking-[.16em] text-brand; }
+  .stage {
+    background-image: radial-gradient(#799b873b 1px, transparent 1px);
+    background-size: 19px 19px;
+  }
+}
+.theme-icon::before { content: "☾"; }
+[data-theme="dark"] .theme-icon::before { content: "☀"; }
+
+@layer components {
+  .field { @apply block min-h-11 w-full min-w-0 rounded-xl border border-line bg-paper px-3 py-2 text-ink; }
+  label .field { @apply mt-1; }
+  .primary { @apply rounded-full bg-lime px-5 py-2 font-semibold text-[#173b31] hover:bg-[#b5df70]; }
+  .secondary { @apply rounded-full border border-line px-4 py-2 font-medium hover:bg-paper disabled:opacity-50; }
+  .goal { @apply h-3 w-full overflow-hidden rounded-full bg-line; }
+  .goal::-webkit-progress-bar { background: var(--line); }
+  .goal::-webkit-progress-value { background: #82b94b; }
+  .goal::-moz-progress-bar { background: #82b94b; }
+}

@@ -1,9 +1,39 @@
 # JobTrack 2.0
 
-Phase 0 provides a minimal App Router shell. It runs without credentials or paid services.
-The stack is Next.js 16, React 19, strict TypeScript 5, Tailwind CSS 4 and ESLint 10.
-Supabase is planned for the backend. The SDK is not installed yet.
-For future Vercel deployment, use `web/` as the project root.
+JobTrack 2.0 uses Next.js 16 App Router, React 19, strict TypeScript 5 and Tailwind CSS 4.
+The frontend runs without credentials or paid services. Use `web/` as the Vercel project root.
+
+## Frontend
+
+- `/` includes the landing page, product preview, FAQ and a link to the demo.
+- `/login`, `/register`, `/forgot-password` and `/reset-password` preview account forms with React Hook Form and Zod validation. Account actions and Google sign-in are disabled.
+- `/demo` shows sample activity, current status, recent applications, interview counts and weekly progress.
+- `/demo/applications` supports search, filters, sorting, pagination, details, editing and confirmed deletion. The table scrolls horizontally on narrow screens.
+- `/demo/pipeline` supports dragging between seven stages with dnd-kit. Use the status selector on each card for keyboard access.
+- `/demo/analytics` shows weekly and monthly Recharts trends, the conversion funnel, current status and company totals. Expand View counts for a text alternative.
+- `/demo/settings` controls theme, weekly goal and demo reset. Profile editing and notifications are unavailable.
+- Recruiters, Interviews, Calendar and Résumé have upcoming pages.
+
+## Demo behavior
+
+The demo starts with 16 fictional records and a weekly goal of 10. Use sample values only.
+The workspace holds changes in memory across client-side navigation. Refreshing or leaving
+the workspace discards edits. Reset restores the original records and goal after confirmation.
+Only the theme preference is saved locally. There is no authentication, database or backend API.
+
+Current status includes every record. Submission totals and trends exclude roles only ever saved.
+The week starts on Monday in the browser's local time zone. Interviews and offers use recorded
+status history. The conversion funnel counts offers only when an interview was recorded first.
+The upcoming count uses scheduled interview dates for roles currently in the Interview stage.
+
+## Architecture
+
+- `src/types/application.ts` defines record, company, recruiter, interview and history types.
+- `src/features/workspace/` owns the demo provider, sample records, updates, derived metrics and navigation.
+- `src/features/applications/` contains shared controls, editor and detail view.
+- `src/features/analytics/` contains shared summaries and lazily loaded charts.
+- `src/components/` contains the theme control, dialogs, panels, headers and loading states.
+- `src/app/demo/` contains the workspace layout, pages and upcoming routes.
 
 ## Local development
 
@@ -20,6 +50,7 @@ Run the following from `web/` before review.
 
 ```sh
 npm run lint
+npx tsc --noEmit
 npm run build
 ```
 

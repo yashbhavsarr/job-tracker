@@ -1,0 +1,111 @@
+"use client";
+
+import { useRef, useState, type ReactNode } from "react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { ChevronRight, Menu, PanelLeftClose, PanelLeftOpen, X } from "lucide-react";
+import { Brand } from "@/components/links";
+import ThemeToggle from "@/components/theme-toggle";
+import { navigation, overview } from "./navigation";
+
+const control = "grid size-10 place-items-center rounded-xl text-muted hover:bg-paper hover:text-ink";
+
+function Navigation({ collapsed = false, onNavigate }: { collapsed?: boolean; onNavigate?: () => void }) {
+  const path = usePathname();
+  return (
+    <nav aria-label="Workspace" className="space-y-1 px-3 py-4">
+      {navigation.map(({ label, href, icon: Icon }) => (
+        <Link
+          key={href}
+          href={href}
+          onClick={onNavigate}
+          aria-current={path === href ? "page" : undefined}
+          title={collapsed ? label : undefined}
+          className="flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm font-medium text-muted hover:bg-paper aria-[current=page]:bg-lime aria-[current=page]:text-[#173b31]"
+        >
+          <Icon size={20} className="shrink-0" />
+          <span className={collapsed ? "sr-only" : ""}>{label}</span>
+        </Link>
+      ))}
+    </nav>
+  );
+}
+
+function ProfileMenu() {
+  const popup = useRef<HTMLDivElement>(null);
+  return (
+    <>
+      <button popoverTarget="demo-profile" aria-label="Demo profile"
+        className="grid size-10 place-items-center rounded-full bg-[#173b31] text-sm font-bold text-lime">
+        JD
+      </button>
+      <div ref={popup} id="demo-profile" popover="auto"
+        className="fixed top-16 right-4 left-auto m-0 w-64 rounded-card border border-line bg-panel p-4 text-ink shadow-xl">
+        <p className="font-semibold">JobTrack demo</p>
+        <p className="mb-3 text-sm text-muted">Guest · Sample data only</p>
+        <nav aria-label="Demo profile" onClick={() => popup.current?.hidePopover()}>
+          <Link className="block rounded-lg p-2 hover:bg-paper" href="/demo/settings">Settings</Link>
+          <Link className="block rounded-lg p-2 hover:bg-paper" href="/">Exit demo</Link>
+        </nav>
+      </div>
+    </>
+  );
+}
+
+function Breadcrumbs() {
+  const path = usePathname();
+  const current = navigation.find(item => item.href === path) ?? overview;
+  return (
+    <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-sm">
+      <Link href="/demo" className="text-muted hover:underline">Demo</Link>
+      <ChevronRight size={14} className="text-muted" />
+      <span aria-current="page" className="font-medium">{current.label}</span>
+    </nav>
+  );
+}
+
+export function Workspace({ children }: { children: ReactNode }) {
+  const [collapsed, setCollapsed] = useState(false);
+  const drawer = useRef<HTMLDialogElement>(null);
+  const close = () => drawer.current?.close();
+  const Toggle = collapsed ? PanelLeftOpen : PanelLeftClose;
+
+  return (
+    <div className="flex min-h-dvh">
+      <aside className={`sticky top-0 hidden h-dvh shrink-0 overflow-y-auto border-r border-line bg-panel md:block ${collapsed ? "w-[73px]" : "w-60"}`}>
+        <div className="flex h-[72px] items-center overflow-hidden border-b border-line px-[18px]">
+          <Brand href="/" compact={collapsed} />
+        </div>
+        <Navigation collapsed={collapsed} />
+      </aside>
+      <dialog ref={drawer} aria-label="Workspace navigation" onClick={event => {
+        if (event.target === drawer.current) close();
+      }} className="m-0 h-dvh max-h-none w-72 max-w-[90vw] bg-panel text-ink backdrop:bg-black/40">
+        <div className="min-h-full">
+          <div className="flex h-[72px] items-center justify-between border-b border-line px-4">
+            <Brand href="/" />
+            <button className={control} aria-label="Close navigation" onClick={close}><X size={20} /></button>
+          </div>
+          <Navigation onNavigate={close} />
+        </div>
+      </dialog>
+      <div className="min-w-0 flex-1">
+        <header className="flex h-[72px] items-center gap-2 border-b border-line bg-panel px-3 sm:px-6">
+          <button className={control + " md:hidden"} aria-label="Open navigation" onClick={() => drawer.current?.showModal()}>
+            <Menu size={20} />
+          </button>
+          <button className={control + " hidden md:grid"} aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+            aria-expanded={!collapsed} onClick={() => setCollapsed(!collapsed)}>
+            <Toggle size={20} />
+          </button>
+          <Breadcrumbs />
+          <div className="ml-auto flex items-center gap-2 sm:gap-4">
+            <ThemeToggle />
+            <ProfileMenu />
+          </div>
+        </header>
+        <main className="mx-auto max-w-7xl p-4 sm:p-7 lg:p-9">{children}</main>
+      </div>
+    </div>
+  );
+}
