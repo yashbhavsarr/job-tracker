@@ -1,0 +1,147 @@
+import { useEffect, useMemo } from "react";
+import { PageHeader, Panel } from "@/components/workspace";
+import type { ApplicationSummary, Status } from "@/types/application";
+import { applicationPage } from "./filtering";
+import { Search, StatusSelect } from "./controls";
+import { FilterFields, MobileFilters } from "./filter-controls";
+import { colors } from "./status-colors";
+import { columns, defaults, useApplicationFilters, type Column } from "./filters";
+
+export function ApplicationList({ records, busy, demo, move, open, add }: {
+  records: ApplicationSummary[];
+  busy: boolean;
+  demo: boolean;
+  move: (item: ApplicationSummary, status: Status) => void;
+  open: (item: ApplicationSummary, action: "detail" | "edit" | "delete") => void;
+  add: () => void;
+}) {
+  const { filters, setFilters, sort, setSort, descending, setDescending, page, setPage } = useApplicationFilters();
+  const locations = useMemo(() => [...new Set(records.map(item => item.location).filter(Boolean))].sort(), [records]);
+  const { count, pages, current, items } = useMemo(
+    () => applicationPage(records, filters, sort, descending, page),
+    [records, filters, sort, descending, page],
+  );
+
+  useEffect(() => {
+    if (page !== current) setPage(current);
+  }, [current, page, setPage]);
+
+  function apply(values: typeof defaults) {
+    setFilters(values);
+    setPage(1);
+  }
+
+  const filterProps = { filters, locations, demo, apply };
+
+  return (
+    <>
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <PageHeader title="Applications" description={demo ? "Demo workspace · Changes last until refresh." : "Track your roles and application dates."} />
+        <button className="primary mb-4" disabled={busy} onClick={add}>Add application</button>
+      </div>
+      <Panel>
+        <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-3 lg:grid-cols-2 xl:grid-cols-4">
+          <Search query={filters.query} change={query => apply({ ...filters, query })} />
+          <MobileFilters {...filterProps} />
+          <div className="hidden lg:contents"><FilterFields {...filterProps} /></div>
+        </div>
+        <div className="mt-3 flex items-center gap-2 text-sm lg:hidden">
+          <label htmlFor="application-sort" className="shrink-0">Sort by</label>
+          <select id="application-sort" className="field" value={sort} onChange={event => {
+            setSort(event.target.value as Column);
+            setPage(1);
+          }}>
+            {Object.entries(columns).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
+          </select>
+          <button className="secondary size-11 shrink-0 p-0" aria-label={descending ? "Sort ascending" : "Sort descending"}
+            onClick={() => { setDescending(!descending); setPage(1); }}>
+            <span aria-hidden>{descending ? "↓" : "↑"}</span>
+          </button>
+        </div>
+        <div className="my-4 flex items-center justify-between text-sm">
+          <span role="status">{count} of {records.length} applications</span>
+          <button className="hidden text-brand underline lg:block" onClick={() => apply(defaults)}>Clear filters</button>
+        </div>
+        {count === 0 ? (
+          <p className="py-12 text-center text-muted">
+            {records.length ? "No matching applications. Try clearing filters."
+              : demo ? "No applications yet. Add a sample role to get started."
+              : "No applications yet. Add your first role to get started."}
+          </p>
+        ) : (
+          <>
+            <div className="space-y-3 lg:hidden">
+              {items.map(item => (
+                <article key={item.id} className="rounded-xl border border-line p-3 text-sm wrap-anywhere">
+                  <h2 className="font-semibold">{item.role}</h2>
+                  <p className="text-brand">{item.company}</p>
+                  <p className="mt-1 text-muted">{item.location || "—"} · {item.mode}</p>
+                  <p className="mb-3 text-muted">{item.status === "Saved" ? "Saved" : "Applied"} · {item.date}</p>
+                  <StatusSelect item={item} disabled={busy} move={move} />
+                  <div className="mt-2 flex flex-wrap justify-between gap-1 text-brand">
+                    {(["detail", "edit", "delete"] as const).map(action => {
+                      const label = action === "detail" ? "View" : action === "edit" ? "Edit" : "Delete";
+                      return (
+                        <button key={action} className="min-h-11 px-2 font-medium underline" disabled={busy}
+                          aria-label={label + " " + item.role + " at " + item.company} onClick={() => open(item, action)}>
+                          {label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </article>
+              ))}
+            </div>
+            <div role="region" aria-label="Applications table" tabIndex={0} className="hidden overflow-x-auto lg:block">
+              <table className="w-full min-w-[760px] text-left text-sm">
+                <thead className="bg-paper">
+                  <tr>
+                    {(Object.keys(columns) as Column[]).map(key => (
+                      <th key={key} aria-sort={sort === key ? descending ? "descending" : "ascending" : undefined}>
+                        <button className="px-2 py-3" onClick={() => {
+                          setDescending(sort === key ? !descending : false);
+                          setSort(key);
+                          setPage(1);
+                        }}>{columns[key]} {sort === key && (descending ? "↓" : "↑")}</button>
+                      </th>
+                    ))}
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-line">
+                  {items.map(item => (
+                    <tr key={item.id}>
+                      <td className="max-w-40 px-2 py-4 wrap-anywhere">
+                        <button className="text-left font-semibold text-brand hover:underline" disabled={busy} onClick={() => open(item, "detail")}>{item.company}</button>
+                      </td>
+                      <td className="max-w-48 px-2 wrap-anywhere">{item.role}</td>
+                      <td className="px-2 whitespace-nowrap">{item.date}</td>
+                      <td className="max-w-40 px-2 wrap-anywhere">{item.location || "—"}<p className="text-xs text-muted">{item.mode}</p></td>
+                      <td className="px-2">
+                        <div className="flex items-center gap-2">
+                          <span aria-hidden className={`size-2.5 shrink-0 rounded-full ${colors[item.status]}`} />
+                          <StatusSelect item={item} disabled={busy} move={move} />
+                        </div>
+                      </td>
+                      <td className="whitespace-nowrap">
+                        <button className="p-2 hover:underline" disabled={busy} onClick={() => open(item, "edit")}>Edit</button>
+                        <button className="p-2 hover:underline" disabled={busy} onClick={() => open(item, "delete")}>Delete</button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </>
+        )}
+        {pages > 1 && (
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-2 text-sm">
+            <button className="secondary min-h-11 max-sm:px-3 lg:min-h-0" disabled={current === 1} onClick={() => setPage(current - 1)}>Previous</button>
+            <span>Page {current} of {pages}</span>
+            <button className="secondary min-h-11 max-sm:px-3 lg:min-h-0" disabled={current === pages} onClick={() => setPage(current + 1)}>Next</button>
+          </div>
+        )}
+      </Panel>
+    </>
+  );
+}

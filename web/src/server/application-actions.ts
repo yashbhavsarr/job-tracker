@@ -1,0 +1,84 @@
+"use server";
+
+import { z } from "zod";
+import { revalidatePath } from "next/cache";
+import { getAccountContext } from "./auth";
+import { hasRecovery } from "./recovery";
+import { dbMode, dbStatus, readApplication } from "./applications";
+import { dateKey } from "@/features/applications/fields";
+import { applicationChange, type ApplicationChange, type MutationResult } from "@/features/applications/validation";
+import type { SessionClient } from "@/lib/supabase/session";
+
+export async function loadApplication(id: string, includeHistory: boolean) {
+  if (!z.uuid().safeParse(id).success) return null;
+  return readApplication(id, includeHistory === true);
+}
+
+async function writeChange(client: SessionClient, userId: string, change: ApplicationChange) {
+  const today = dateKey(new Date());
+  if (change.action === "save") {
+    const fields = change.fields;
+    if (fields.date > today) return { error: "Choose a date no later than today." };
+    const { error } = await client.rpc("save_application", {
+      p_id: change.id, p_version: change.version, p_request_id: change.requestId,
+      p_company: fields.company, p_role: fields.role, p_status: dbStatus[fields.status],
+      p_work_mode: dbMode[fields.mode], p_date: fields.date,
+      p_location: fields.location || undefined, p_url: fields.url || undefined,
+      p_description: fields.description || undefined, p_notes: fields.notes || undefined,
+      p_salary_min: fields.salaryMin ? Number(fields.salaryMin) : undefined,
+      p_salary_max: fields.salaryMax ? Number(fields.salaryMax) : undefined,
+      p_follow_up: fields.followUp || undefined, p_interview: fields.interviewDate || undefined,
+    });
+    if (error) throw error;
+    return {};
+  }
+
+  const owner = { user_id: userId, id: change.id };
+  if (change.action === "delete") {
+    const result = await client.from("applications").delete()
+      .match({ ...owner, updated_at: change.version }).select("id").maybeSingle();
+    if (result.error) throw result.error;
+    if (!result.data) throw { code: "40001" };
+    return {};
+  }
+
+  const { data: current, error } = await client.from("applications")
+    .select("status, applied_on, saved_on, updated_at").match(owner).maybeSingle();
+  if (error) throw error;
+  if (!current) throw { code: "40001" };
+  const status = dbStatus[change.status];
+  if (current.status === status) return {};
+  if (current.updated_at !== change.version) throw { code: "40001" };
+  const result = await client.from("applications").update({
+    status,
+    applied_on: current.applied_on ?? (status === "saved" ? null : today),
+    saved_on: current.saved_on ?? (status === "saved" ? today : null),
+  }).match({ ...owner, updated_at: change.version }).select("id").maybeSingle();
+  if (result.error) throw result.error;
+  if (!result.data) throw { code: "40001" };
+  return {};
+}
+
+export async function mutateApplication(input: ApplicationChange): Promise<MutationResult> {
+  const parsed = applicationChange.safeParse(input);
+  if (!parsed.success) return { error: "Check the application details, dates, URL and salary range." };
+  const context = await getAccountContext();
+  if (!context || await hasRecovery(context.user)) return { error: "Please log in again." };
+  try {
+    const result = await writeChange(context.client, context.user.id, parsed.data);
+    revalidatePath("/dashboard", "layout");
+    return result;
+  } catch (error) {
+    const code = error && typeof error === "object" && "code" in error ? error.code : undefined;
+    if (code === "40001") {
+      revalidatePath("/dashboard", "layout");
+      return { error: "This application changed or is unavailable. Reopen it before trying again." };
+    }
+    if (code === "23503") return { error: "The linked recruiter belongs to the original company." };
+    if (code === "21000") return { error: "Multiple follow-ups or interviews were found. No changes were saved." };
+    if (code === "PGRST202") return { error: "Application saving requires the latest database migration." };
+    if (code === "42501") return { error: "You no longer have access. Please log in again." };
+    if (code === "22023" || code === "23514") return { error: "Check the application date and field values." };
+    return { error: "Could not confirm the change. Check your connection and retry." };
+  }
+}

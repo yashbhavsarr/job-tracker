@@ -63,6 +63,7 @@ export type Database = {
         Row: {
           applied_on: string | null
           company_id: string
+          create_request_id: string | null
           created_at: string
           description: string | null
           id: string
@@ -84,6 +85,7 @@ export type Database = {
         Insert: {
           applied_on?: string | null
           company_id: string
+          create_request_id?: string | null
           created_at?: string
           description?: string | null
           id?: string
@@ -104,6 +106,7 @@ export type Database = {
         Update: {
           applied_on?: string | null
           company_id?: string
+          create_request_id?: string | null
           created_at?: string
           description?: string | null
           id?: string
@@ -403,7 +406,27 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      save_application: {
+        Args: {
+          p_company: string
+          p_date: string
+          p_description?: string
+          p_follow_up?: string
+          p_id?: string
+          p_interview?: string
+          p_location?: string
+          p_notes?: string
+          p_request_id?: string
+          p_role: string
+          p_salary_max?: number
+          p_salary_min?: number
+          p_status: Database["public"]["Enums"]["application_status"]
+          p_url?: string
+          p_version?: string
+          p_work_mode: string
+        }
+        Returns: string
+      }
     }
     Enums: {
       application_status:

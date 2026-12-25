@@ -13,10 +13,10 @@ export function Dialog({ title, children, close }: { title: string; children: Re
   }, []);
 
   return (
-    <dialog ref={ref} aria-labelledby={heading} onCancel={close}
+    <dialog ref={ref} aria-labelledby={heading} onCancel={event => { event.preventDefault(); close(); }}
       className="m-auto max-h-[90dvh] w-[min(92vw,40rem)] rounded-card bg-panel text-ink shadow-xl backdrop:bg-black/50">
       <header className="sticky top-0 z-10 flex items-center justify-between gap-4 border-b border-line bg-panel px-5 py-3">
-        <h2 id={heading} className="text-xl font-semibold">{title}</h2>
+        <h2 id={heading} className="text-xl font-semibold wrap-anywhere">{title}</h2>
         <button type="button" aria-label="Close" className="grid size-10 shrink-0 place-items-center" onClick={close}><X /></button>
       </header>
       <div className="p-5">{children}</div>
@@ -24,15 +24,16 @@ export function Dialog({ title, children, close }: { title: string; children: Re
   );
 }
 
-export function Confirm({ title, description, action, close, confirm }: {
-  title: string; description: string; action: string; close: () => void; confirm: () => void;
+export function Confirm({ title, description, action, close, confirm, busy, error }: {
+  title: string; description: string; action: string; close: () => void; confirm: () => void; busy?: boolean; error?: string;
 }) {
   return (
     <Dialog title={title} close={close}>
-      <p className="text-muted">{description}</p>
+      <p className="text-muted wrap-anywhere">{description}</p>
+      {error && <p role="alert" className="mt-3">{error}</p>}
       <div className="mt-5 flex justify-end gap-3">
-        <button className="secondary" onClick={close}>Cancel</button>
-        <button className="rounded-full bg-red-700 px-5 py-2 text-white" onClick={confirm}>{action}</button>
+        <button className="secondary" disabled={busy} onClick={close}>Cancel</button>
+        <button className="rounded-full bg-red-700 px-5 py-2 text-white" disabled={busy} onClick={confirm}>{busy ? "Deleting…" : action}</button>
       </div>
     </Dialog>
   );

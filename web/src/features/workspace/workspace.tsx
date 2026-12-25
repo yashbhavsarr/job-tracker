@@ -6,15 +6,33 @@ import { usePathname } from "next/navigation";
 import { ChevronRight, Menu, PanelLeftClose, PanelLeftOpen, X } from "lucide-react";
 import { Brand } from "@/components/links";
 import ThemeToggle from "@/components/theme-toggle";
+import { ApplicationFiltersProvider } from "../applications/filters";
 import { navigation, overview } from "./navigation";
 
 const control = "grid size-10 place-items-center rounded-xl text-muted hover:bg-paper hover:text-ink";
 
-function Navigation({ collapsed = false, onNavigate }: { collapsed?: boolean; onNavigate?: () => void }) {
+function workspaceLinks(authenticated: boolean) {
+  return navigation.map(item => ({
+    ...item,
+    href: authenticated ? item.href.replace("/demo", "/dashboard") : item.href,
+    disabled: authenticated && !["Overview", "Applications", "Pipeline", "Analytics", "Settings"].includes(item.label),
+  }));
+}
+
+function Navigation({ authenticated, collapsed = false, onNavigate }: {
+  authenticated: boolean; collapsed?: boolean; onNavigate?: () => void;
+}) {
   const path = usePathname();
   return (
     <nav aria-label="Workspace" className="space-y-1 px-3 py-4">
-      {navigation.map(({ label, href, icon: Icon }) => (
+      {workspaceLinks(authenticated).map(({ label, href, icon: Icon, disabled }) => disabled ? (
+        <span key={href} aria-disabled="true" title={label + " · Coming soon"}
+          className="flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm text-muted opacity-60">
+          <Icon size={20} className="shrink-0" />
+          <span className={collapsed ? "sr-only" : ""}>{label}</span>
+          <span className={collapsed ? "sr-only" : "ml-auto text-xs"}>Soon</span>
+        </span>
+      ) : (
         <Link
           key={href}
           href={href}
@@ -52,19 +70,20 @@ function ProfileMenu() {
   );
 }
 
-function Breadcrumbs() {
+function Breadcrumbs({ authenticated }: { authenticated: boolean }) {
   const path = usePathname();
-  const current = navigation.find(item => item.href === path) ?? overview;
+  const current = workspaceLinks(authenticated).find(item => item.href === path) ?? overview;
   return (
     <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-sm">
-      <Link href="/demo" className="text-muted hover:underline">Demo</Link>
-      <ChevronRight size={14} className="text-muted" />
+      <Link href={authenticated ? "/dashboard" : "/demo"} className="hidden text-muted hover:underline sm:inline">{authenticated ? "Workspace" : "Demo"}</Link>
+      <ChevronRight size={14} className="hidden text-muted sm:block" />
       <span aria-current="page" className="font-medium">{current.label}</span>
     </nav>
   );
 }
 
-export function Workspace({ children }: { children: ReactNode }) {
+export function Workspace({ children, accountMenu }: { children: ReactNode; accountMenu?: ReactNode }) {
+  const authenticated = !!accountMenu;
   const [collapsed, setCollapsed] = useState(false);
   const drawer = useRef<HTMLDialogElement>(null);
   const close = () => drawer.current?.close();
@@ -76,7 +95,7 @@ export function Workspace({ children }: { children: ReactNode }) {
         <div className="flex h-[72px] items-center overflow-hidden border-b border-line px-[18px]">
           <Brand href="/" compact={collapsed} />
         </div>
-        <Navigation collapsed={collapsed} />
+        <Navigation authenticated={authenticated} collapsed={collapsed} />
       </aside>
       <dialog ref={drawer} aria-label="Workspace navigation" onClick={event => {
         if (event.target === drawer.current) close();
@@ -86,7 +105,7 @@ export function Workspace({ children }: { children: ReactNode }) {
             <Brand href="/" />
             <button className={control} aria-label="Close navigation" onClick={close}><X size={20} /></button>
           </div>
-          <Navigation onNavigate={close} />
+          <Navigation authenticated={authenticated} onNavigate={close} />
         </div>
       </dialog>
       <div className="min-w-0 flex-1">
@@ -98,13 +117,15 @@ export function Workspace({ children }: { children: ReactNode }) {
             aria-expanded={!collapsed} onClick={() => setCollapsed(!collapsed)}>
             <Toggle size={20} />
           </button>
-          <Breadcrumbs />
-          <div className="ml-auto flex items-center gap-2 sm:gap-4">
+          <Breadcrumbs authenticated={authenticated} />
+          <div className="ml-auto flex shrink-0 items-center gap-2 sm:gap-4">
             <ThemeToggle />
-            <ProfileMenu />
+            {accountMenu ?? <ProfileMenu />}
           </div>
         </header>
-        <main className="mx-auto max-w-7xl p-4 sm:p-7 lg:p-9">{children}</main>
+        <main className="mx-auto max-w-7xl p-4 sm:p-7 lg:p-9">
+          <ApplicationFiltersProvider>{children}</ApplicationFiltersProvider>
+        </main>
       </div>
     </div>
   );

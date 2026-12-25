@@ -14,7 +14,7 @@ export default function ActivityChart({ title, description, data }: {
         <ResponsiveContainer width="100%" height="100%" minWidth={0}>
           <BarChart data={data} margin={{ left: 0, right: 0, top: 8, bottom: 0 }}>
             <CartesianGrid vertical={false} stroke="var(--line)" />
-            <XAxis dataKey="label" tick={{ fill: "var(--muted)", fontSize: 11 }} interval={0} />
+            <XAxis dataKey="label" tick={{ fill: "var(--muted)", fontSize: 11 }} interval={data.length > 7 ? "preserveStartEnd" : 0} />
             <YAxis allowDecimals={false} width={26} tick={{ fill: "var(--muted)", fontSize: 11 }} />
             <Tooltip contentStyle={{ background: "var(--panel)", color: "var(--ink)", borderColor: "var(--line)" }}
               itemStyle={{ color: "var(--ink)" }} cursor={{ fill: "var(--line)" }} />

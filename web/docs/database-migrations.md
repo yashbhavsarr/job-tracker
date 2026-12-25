@@ -3,7 +3,7 @@
 ## Canonical source
 
 The ordered files in [supabase/migrations](../supabase/migrations/) define the database.
-The only migration so far is [20261224114525_jobtrack_initial.sql](../supabase/migrations/20261224114525_jobtrack_initial.sql).
+The initial migration is [20261224114525_jobtrack_initial.sql](../supabase/migrations/20261224114525_jobtrack_initial.sql).
 It requires existing Supabase Auth infrastructure and API roles. It creates the private
 schema, enum, nine tables, constraints, indexes, triggers and grants, then applies all
 31 ownership policies. One transaction covers the entire change. The migration never
@@ -12,6 +12,22 @@ creates test accounts, Auth objects or roles.
 The [schema](database-schema.md) and [security guide](database-security.md) explain the
 design. The two SQL drafts in `docs/` are historical references. Never run them alongside
 the migration. A database with prior draft objects requires a separate reconciliation plan.
+
+## Phase 4.7 deployment prerequisite
+
+[20261225123000_save_application.sql](../supabase/migrations/20261225123000_save_application.sql)
+is pending hosted deployment. It adds a per-user create retry key and an authenticated
+security-invoker function. The existing RLS policies and status trigger remain in force.
+Deploy the migration before releasing the new application editor. The editor requires
+the RPC for creates and edits.
+
+1. From `web/`, verify the linked V2 project reference is `txdcgvimjhlncgesrrxv`.
+   Run `npx supabase migration list` and `npx supabase db push --dry-run`.
+2. Confirm only `20261225123000_save_application.sql` is pending. After approval,
+   apply it with `npx supabase db push` and verify the migration list again.
+3. Compare `npx supabase gen types typescript --linked --schema public` with
+   `src/types/database.ts`. Verify the RPC, the nullable retry key, and the authenticated
+   save flow before releasing the editor. Use the disposable database for SQL fixtures.
 
 ## Local setup
 
@@ -39,6 +55,13 @@ Verify the target before executing these commands.
 
 ```sh
 psql -X -v ON_ERROR_STOP=1 -f docs/tests/rls-bootstrap.sql -f supabase/migrations/20261224114525_jobtrack_initial.sql -f docs/tests/rls-authorization.sql -f docs/tests/migration-integrity.sql
+```
+
+For Phase 4.7, run the following on the same disposable cluster after the initial
+tests. The integrity test above checks the initial index count.
+
+```sh
+psql -X -v ON_ERROR_STOP=1 -f supabase/migrations/20261225123000_save_application.sql -f docs/tests/save-application.sql
 ```
 
 The bootstrap simulates Auth and broad default grants. The migration is the production

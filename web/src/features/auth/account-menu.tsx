@@ -41,7 +41,7 @@ export function AccountMenu({ label }: { label: string }) {
         <p className="mb-3 wrap-anywhere font-semibold">{label}</p>
         <Link href="/dashboard" onClick={() => menu.current?.hidePopover()} className="block rounded-lg p-2 hover:bg-paper">Dashboard</Link>
         <Link href="/dashboard/settings" onClick={() => menu.current?.hidePopover()} className="block rounded-lg p-2 hover:bg-paper">Settings</Link>
-        <Link href="/demo" onClick={() => menu.current?.hidePopover()} className="block rounded-lg p-2 hover:bg-paper">Explore demo</Link>
+        <Link href="/dashboard/applications" onClick={() => menu.current?.hidePopover()} className="block rounded-lg p-2 hover:bg-paper">Applications</Link>
         <button type="button" disabled={busy} className="w-full rounded-lg p-2 text-left font-medium text-brand hover:bg-paper"
           onClick={() => send("/auth/logout", {}, result => {
             announceChange();

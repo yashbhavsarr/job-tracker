@@ -1,8 +1,17 @@
-﻿import { PageHeader, Panel } from "@/components/workspace";
+import { Suspense } from "react";
+import { PageHeader, Panel, Skeleton } from "@/components/workspace";
 import { SettingsForm } from "@/features/account/settings";
 import { readAccount } from "@/server/account";
 
-export default async function SettingsPage() {
+export default function SettingsPage() {
+  return (
+    <Suspense fallback={<Skeleton className="h-48" />}>
+      <SettingsContent />
+    </Suspense>
+  );
+}
+
+async function SettingsContent() {
   const { name, email, provider, goal } = await readAccount();
   return (
     <>
@@ -20,7 +29,7 @@ export default async function SettingsPage() {
         <Panel>
           <h2 className="mb-4 text-lg font-semibold">Preferences</h2>
           <SettingsForm action="goal" saved={String(goal ?? "")} />
-          <p className="mt-4 text-sm text-muted">Your theme choice stays on this browser. Demo goals are separate.</p>
+          <p className="mt-4 text-sm text-muted">Your theme choice stays on this browser.</p>
         </Panel>
       </div>
     </>

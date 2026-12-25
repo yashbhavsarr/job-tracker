@@ -1,0 +1,25 @@
+import { Suspense } from "react";
+import { Skeleton } from "@/components/workspace";
+import { ApplicationManager } from "@/features/applications/manager";
+import { Feedback } from "@/features/auth/feedback";
+import { readApplications } from "@/server/applications";
+import { loadApplication, mutateApplication } from "@/server/application-actions";
+
+type Props = { searchParams: Promise<{ add?: string }> };
+
+export default function ApplicationsPage({ searchParams }: Props) {
+  return (
+    <Suspense fallback={<Skeleton className="h-80" />}>
+      <ApplicationsContent searchParams={searchParams} />
+    </Suspense>
+  );
+}
+
+async function ApplicationsContent({ searchParams }: Props) {
+  const [params, data] = await Promise.all([searchParams, readApplications()]);
+  if (!data) return <Feedback state="error">Could not load applications. Try again later.</Feedback>;
+  return (
+    <ApplicationManager records={data.records} today={data.today} add={params.add === "1"}
+      load={loadApplication} mutate={mutateApplication} />
+  );
+}

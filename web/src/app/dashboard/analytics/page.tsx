@@ -1,0 +1,90 @@
+import { Suspense } from "react";
+import Link from "next/link";
+import { Info } from "lucide-react";
+import { PageHeader, Panel, Skeleton } from "@/components/workspace";
+import { GoalProgress } from "@/components/weekly-goal";
+import { Feedback } from "@/features/auth/feedback";
+import { ActivityChart, Funnel, StatusDistribution } from "@/features/analytics/panels";
+import { ranges, type Range } from "@/features/analytics/metrics";
+import { readAccount } from "@/server/account";
+import { readAnalytics } from "@/server/analytics";
+
+type Props = { searchParams: Promise<{ range?: string }> };
+
+export default function AnalyticsPage({ searchParams }: Props) {
+  return (
+    <Suspense fallback={<Skeleton className="h-80" />}>
+      <AnalyticsContent searchParams={searchParams} />
+    </Suspense>
+  );
+}
+
+function Metric({ id, label, value, definition }: {
+  id: string; label: string; value: string | number; definition: string;
+}) {
+  return (
+    <Panel className="relative min-w-0">
+      <div className="group">
+        <button className="flex min-h-11 items-center gap-2 text-left text-sm text-muted"
+          aria-describedby={id} aria-label={label + " definition"}>
+          {label} <Info size={16} aria-hidden className="shrink-0" />
+        </button>
+        <span role="tooltip" id={id} className="absolute inset-x-2 top-full z-10 hidden rounded-xl border border-line bg-panel p-3 text-sm shadow-lg group-hover:block group-focus-within:block">
+          {definition}
+        </span>
+      </div>
+      <strong className="mt-2 block text-2xl font-semibold">{value}</strong>
+    </Panel>
+  );
+}
+
+function percent(value: number | null) {
+  return value === null ? "—" : value + "%";
+}
+
+async function AnalyticsContent({ searchParams }: Props) {
+  const params = await searchParams;
+  const range: Range = ranges.find(value => value === params.range) ?? "30";
+  const [metrics, account] = await Promise.all([readAnalytics(range), readAccount()]);
+  if (!metrics) return <Feedback state="error">Could not load analytics. Try again later.</Feedback>;
+
+  return (
+    <>
+      <PageHeader title="Analytics" description="Filter by application date. Milestones include all recorded changes for those applications." />
+      <nav aria-label="Application date range" className="mb-5 flex flex-wrap gap-2 text-sm">
+        {ranges.map(value => (
+          <Link key={value} href={"/dashboard/analytics?range=" + value} prefetch={false}
+            aria-current={range === value ? "page" : undefined}
+            className={range === value ? "primary" : "secondary"}>
+            {value === "all" ? "All time" : "Last " + value + " days"}
+          </Link>
+        ))}
+      </nav>
+      {!metrics.total && <p role="status" className="mb-5 text-muted">No submitted applications in this period.</p>}
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6">
+        <Metric id="total" label="Total applications" value={metrics.total}
+          definition="Distinct applications with an application date in this period. Saved-only roles are excluded." />
+        <Metric id="interviews" label="Interviews" value={metrics.interviewed}
+          definition="Applications with a recorded Interview status, counted once even after multiple interviews." />
+        <Metric id="offers" label="Offers" value={metrics.offers}
+          definition="Applications that reached Offer at least once, including offers later declined or withdrawn." />
+        <Metric id="rejections" label="Rejections" value={metrics.rejected}
+          definition="Applications that reached Rejected at least once, regardless of their current status." />
+        <Metric id="response" label="Response rate" value={percent(metrics.responseRate)}
+          definition="Applications that reached Screening, Interview, Offer or Rejected, divided by all submissions. A dash means no submissions." />
+        <Metric id="conversion" label="Offer conversion" value={percent(metrics.conversionRate)}
+          definition="Applications with an Offer after an Interview, divided by applications that reached Interview. A dash means no interviews." />
+      </div>
+      <div className="mt-5 grid gap-5 lg:grid-cols-2">
+        <Panel><Funnel metrics={metrics} /></Panel>
+        <StatusDistribution counts={metrics.counts} total={metrics.total}
+          description="Current status of submissions in this period." />
+        {metrics.total > 0 && (
+          <ActivityChart title="Application activity" data={metrics.activity}
+            description={range === "all" ? "Submissions by month" : range === "7" ? "Daily submissions" : "Submissions by seven-day period · Start dates shown"} />
+        )}
+        {account.goal && <GoalProgress weekly={metrics.weekly} goal={account.goal} settings="/dashboard/settings" />}
+      </div>
+    </>
+  );
+}

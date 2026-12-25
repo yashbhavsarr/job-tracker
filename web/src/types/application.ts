@@ -5,7 +5,7 @@ export const modes = ["Remote", "Hybrid", "On-site"] as const;
 export type Company = { name: string; location: string };
 export type Recruiter = { name: string; company: Company; email: string };
 export type InterviewStage = { round: string; date: string };
-export type StatusChange = { status: Status; date: string };
+export type StatusChange = { status: Status; date: string; previous?: Status | null };
 
 export type ApplicationFields = {
   company: string;
@@ -23,8 +23,13 @@ export type ApplicationFields = {
   interviewDate: string;
 };
 
-export type Application = ApplicationFields & {
+export type ApplicationSummary = Pick<ApplicationFields, "company" | "role" | "location" | "mode" | "status" | "date"> & {
   id: string;
+  submittedOn?: string | null;
+  updatedAt?: string;
+};
+
+export type Application = ApplicationFields & ApplicationSummary & {
   history: StatusChange[];
   recruiter?: Recruiter;
   interviews?: InterviewStage[];

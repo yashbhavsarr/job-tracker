@@ -1,8 +1,8 @@
 ﻿import { Dialog } from "@/components/dialog";
 import type { Application } from "@/types/application";
 
-export function Details({ item, close, edit, remove }: {
-  item: Application; close: () => void; edit: () => void; remove: () => void;
+export function Details({ item, close, edit, remove, demo }: {
+  demo: boolean; item: Application; close: () => void; edit: () => void; remove: () => void;
 }) {
   const salary = [item.salaryMin, item.salaryMax].filter(Boolean).map(value => "$" + Number(value).toLocaleString("en-US")).join(" – ");
   const fields = [
@@ -23,10 +23,23 @@ export function Details({ item, close, edit, remove }: {
       </dl>
       {item.url && <a className="mt-4 block wrap-anywhere text-brand underline" href={item.url} target="_blank" rel="noopener noreferrer">{item.url}</a>}
       <h3 className="mt-5 font-semibold">Status history</h3>
-      <ol className="mt-2 text-sm text-muted">
-        {item.history.map((change, index) => <li key={index}>{change.date} · {change.status}</li>)}
+      {!item.history.length && <p className="mt-2 text-sm text-muted">No recorded status changes.</p>}
+      <ol className="mt-2 space-y-3 text-sm">
+        {item.history.map((change, index) => (
+          <li key={index} className="border-l-2 border-line pl-3">
+            <p className="font-medium">
+              {change.previous === null ? "Created → " : change.previous && change.previous + " → "}
+              {change.status}
+            </p>
+            <time className="text-muted" dateTime={change.date}>
+              {demo ? change.date : new Date(change.date).toLocaleString(undefined, {
+                dateStyle: "medium", timeStyle: "medium",
+              })}
+            </time>
+          </li>
+        ))}
       </ol>
-      <div className="mt-5 flex justify-end gap-3">
+      <div className="mt-5 flex flex-wrap justify-end gap-3">
         <button className="secondary" onClick={remove}>Delete</button>
         <button className="primary" onClick={edit}>Edit application</button>
       </div>
