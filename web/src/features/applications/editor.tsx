@@ -65,7 +65,7 @@ export function Editor({ item, close, today, save, busy, failure, demo }: {
           {input("salaryMin", "Minimum salary (USD)", "number")}
           {input("salaryMax", "Maximum salary (USD)", "number")}
           {input("followUp", "Follow-up date", "date")}
-          {input("interviewDate", "Interview date", "date")}
+          {input("interviewDate", demo ? "Interview date" : "Application interview date", "date")}
           <div className="sm:col-span-2">{input("url", "Posting URL", "url")}</div>
           {(["description", "notes"] as const).map(key => (
             <label key={key} className="sm:col-span-2">{key === "description" ? "Job description" : "Notes"}

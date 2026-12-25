@@ -5,7 +5,8 @@ import { calculateAnalytics, rangeStart, type Range } from "@/features/analytics
 import { dateKey } from "@/features/applications/fields";
 import { requireAccountContext } from "./auth";
 import { hasRecovery } from "./recovery";
-import { readPages, statusLabel } from "./applications";
+import { statusLabel } from "./applications";
+import { readPages } from "./read-pages";
 
 export async function readAnalytics(range: Range) {
   const { client, user } = await requireAccountContext();

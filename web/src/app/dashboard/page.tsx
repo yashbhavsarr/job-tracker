@@ -3,6 +3,9 @@ import { ApplicationCounts, RecentApplications } from "@/features/applications/o
 import { weekStart } from "@/features/analytics/metrics";
 import { GoalProgress } from "@/components/weekly-goal";
 import { Feedback } from "@/features/auth/feedback";
+import { UpcomingCount } from "@/features/interviews/clock";
+import { UpcomingInterviews } from "@/features/interviews/upcoming";
+import { readUpcomingInterviews } from "@/server/interviews";
 import { readApplications } from "@/server/applications";
 import { Suspense } from "react";
 import { PageHeader, Skeleton } from "@/components/workspace";
@@ -19,7 +22,9 @@ export default function DashboardPage({ searchParams }: DashboardProps) {
 }
 
 async function DashboardContent({ searchParams }: DashboardProps) {
-  const [{ welcome }, account, data] = await Promise.all([searchParams, readAccount(), readApplications(true)]);
+  const [{ welcome }, account, data, schedules] = await Promise.all([
+    searchParams, readAccount(), readApplications(true), readUpcomingInterviews(),
+  ]);
   if (!data) return <Feedback state="error">Could not load applications. Try again later.</Feedback>;
   const { records, today } = data;
   const submitted = records.flatMap(item => item.submittedOn ? [{ ...item, date: item.submittedOn }] : []);
@@ -28,7 +33,7 @@ async function DashboardContent({ searchParams }: DashboardProps) {
   const metrics = {
     total: submitted.length,
     active: records.filter(item => ["Applied", "Screening", "Interview"].includes(item.status)).length,
-    upcoming: records.filter(item => item.interviewDate >= today).length,
+    upcoming: schedules ? <UpcomingCount schedules={schedules} /> : "—",
     offers: records.filter(item => item.receivedOffer).length,
   };
   const recent = submitted.sort((a, b) => b.date.localeCompare(a.date)).slice(0, 4);
@@ -47,6 +52,7 @@ async function DashboardContent({ searchParams }: DashboardProps) {
         <RecentApplications recent={recent} />
         {account.goal && <GoalProgress weekly={weekly} goal={account.goal} settings="/dashboard/settings" />}
       </div>
+      <UpcomingInterviews interviews={schedules} positions={records.map(({ id, role, company }) => ({ id, role, company }))} />
     </div>
   );
 }

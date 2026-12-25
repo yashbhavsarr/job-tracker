@@ -4,14 +4,18 @@ import { z } from "zod";
 import { load } from "./load-ts.mjs";
 
 const fields = load("features/applications/fields");
-const applications = load("server/applications", { "@/features/applications/fields": fields });
+const { readPages } = load("server/read-pages");
+const applications = load("server/applications", {
+  "@/features/applications/fields": fields,
+  "@/features/interviews/model": load("features/interviews/model", { "../applications/fields": fields }),
+});
 const { applicationPage } = load("features/applications/filtering");
 
 test("pagination exhausts short API pages, even without a count, and rejects partial failures", async () => {
   const rows = Array.from({ length: 1103 }, (_, i) => i);
   for (const count of [rows.length, null]) {
     const offsets = [];
-    const data = await applications.readPages({
+    const data = await readPages({
       range(from, to) {
         offsets.push(from);
         return { data: rows.slice(from, Math.min(to + 1, from + 200)), count, error: null };
@@ -20,10 +24,10 @@ test("pagination exhausts short API pages, even without a count, and rejects par
     assert.deepEqual(data, rows);
     assert.equal(offsets.length, count === null ? 7 : 6);
   }
-  assert.equal(await applications.readPages({
+  assert.equal(await readPages({
     range: from => from ? { data: null, error: true } : { data: [1], count: 5 },
   }), null);
-  assert.equal(await applications.readPages({
+  assert.equal(await readPages({
     range: () => ({ data: [], count: 5 }),
   }), null);
 });

@@ -23,11 +23,24 @@ the RPC for creates and edits.
 
 1. From `web/`, verify the linked V2 project reference is `txdcgvimjhlncgesrrxv`.
    Run `npx supabase migration list` and `npx supabase db push --dry-run`.
-2. Confirm only `20261225123000_save_application.sql` is pending. After approval,
-   apply it with `npx supabase db push` and verify the migration list again.
+2. Check the dry run against the pending migrations below. After approval, apply the
+   reviewed migrations with `npx supabase db push` and verify the migration list again.
 3. Compare `npx supabase gen types typescript --linked --schema public` with
    `src/types/database.ts`. Verify the RPC, the nullable retry key, and the authenticated
    save flow before releasing the editor. Use the disposable database for SQL fixtures.
+
+## Phase 5 interview bookings
+
+[20261225143000_interview_uniqueness.sql](../supabase/migrations/20261225143000_interview_uniqueness.sql)
+requires the Phase 4.7 migration first. It blocks duplicate non-cancelled bookings for
+the same application, normalized round, and date or instant. The legacy application
+round and its editable name share a key. No new API fields are required.
+
+Before applying it, review existing bookings for duplicates using the index expression.
+If duplicates exist, the migration fails without removing records. Resolve them with
+the affected owners before retrying. On a disposable cluster, run the migration followed
+by `docs/tests/interviews.sql`. Verify scheduling, rescheduling and cancellation in the
+authenticated workspace, including a Phase 4 interview.
 
 ## Local setup
 

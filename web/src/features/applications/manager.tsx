@@ -10,10 +10,11 @@ import { ApplicationList } from "./list";
 import { Pipeline } from "./pipeline";
 import { Editor } from "./editor";
 import { Details } from "./details";
+import { InterviewEditor } from "../interviews/editor";
 
 type Dialog =
   | { action: "add" }
-  | { action: "edit" | "detail"; item: Application }
+  | { action: "edit" | "detail" | "schedule"; item: Application }
   | { action: "delete"; item: ApplicationSummary };
 type Move = Extract<ApplicationChange, { action: "move" }>;
 
@@ -132,7 +133,16 @@ export function ApplicationManager({ records, today, load, mutate, demo = false,
           demo={demo} failure={error} save={save} />
       )}
       {dialog?.action === "detail" && <Details item={dialog.item} close={close} demo={demo}
+        schedule={() => setDialog({ action: "schedule", item: dialog.item })}
         edit={() => setDialog({ action: "edit", item: dialog.item })} remove={() => setDialog({ action: "delete", item: dialog.item })} />}
+      {dialog?.action === "schedule" && (
+        <InterviewEditor positions={[dialog.item]} close={() => setDialog({ action: "detail", item: dialog.item })}
+          saved={() => {
+            setDialog(null);
+            void open(dialog.item, "detail");
+            setSuccess("Interview scheduled.");
+          }} />
+      )}
       {dialog?.action === "delete" && (
         <Confirm title="Delete application?" description={dialog.item.role + " at " + dialog.item.company +
           (demo ? " will be removed from the demo." : " and its related records will be permanently deleted.")}

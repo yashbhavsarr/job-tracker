@@ -1,10 +1,11 @@
+import type { ReactNode } from "react";
 import { BriefcaseBusiness, CalendarDays, CircleCheck, Layers } from "lucide-react";
 import { Panel } from "@/components/workspace";
 import type { ApplicationSummary } from "@/types/application";
 import { colors } from "./status-colors";
 
 export function ApplicationCounts({ metrics }: {
-  metrics: { total: number; active: number; upcoming: number; offers: number };
+  metrics: { total: number; active: number; upcoming: ReactNode; offers: number };
 }) {
   const cards = [
     { label: "Total applications", value: metrics.total, icon: BriefcaseBusiness },

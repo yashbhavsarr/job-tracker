@@ -3,6 +3,9 @@ import "server-only";
 import { redirect } from "next/navigation";
 import { requireAccountContext } from "./auth";
 import { hasRecovery } from "./recovery";
+import { readPages } from "./read-pages";
+import { readInterviews } from "./interviews";
+import { applicationRound } from "@/features/interviews/model";
 import { dateKey } from "@/features/applications/fields";
 import type { Application, ApplicationFields, ApplicationSummary, Status } from "@/types/application";
 import type { Database } from "@/types/database";
@@ -18,7 +21,6 @@ export const dbMode = {
 } satisfies Record<ApplicationFields["mode"], string>;
 
 export const followUpTitle = "JobTrack · Application follow-up";
-export const interviewRound = "JobTrack · Application interview";
 
 function label<T extends string>(values: Record<T, string>, value: string): T {
   const match = (Object.keys(values) as T[]).find(key => values[key] === value);
@@ -30,30 +32,12 @@ export function statusLabel(status: DbStatus) {
   return label(dbStatus, status);
 }
 
-export async function readPages<T>(query: {
-  range: (from: number, to: number) => PromiseLike<{ data: T[] | null; error: unknown; count: number | null }>;
-}) {
-  const rows: T[] = [];
-  const size = 500;
-  // The API can cap a page below the requested size. Use the exact count when available.
-  for (;;) {
-    const { data, error, count } = await query.range(rows.length, rows.length + size - 1);
-    if (error || !data) return null;
-    if (data.length === 0) return count !== null && rows.length < count ? null : rows;
-    rows.push(...data);
-    if (rows.length === count) return rows;
-  }
-}
-
 const summaryColumns = "id, role, location, work_mode, status, saved_on, applied_on, updated_at, companies(name)";
-const overviewColumns = `${summaryColumns}, interviews(round_name, scheduled_on, outcome, scheduled_at), application_status_history(new_status)`;
+const overviewColumns = `${summaryColumns}, application_status_history(new_status)`;
 type SummaryRow = Pick<Database["public"]["Tables"]["applications"]["Row"],
   "id" | "role" | "location" | "work_mode" | "status" | "saved_on" | "applied_on" | "updated_at"
 > & {
   companies: { name: string };
-  interviews?: Pick<Database["public"]["Tables"]["interviews"]["Row"],
-    "round_name" | "scheduled_on" | "outcome" | "scheduled_at"
-  >[];
   application_status_history?: { new_status: DbStatus }[];
 };
 
@@ -70,7 +54,7 @@ export async function readApplications(overview = false) {
   const { client, user } = await requireAccountContext();
   if (await hasRecovery(user)) redirect("/reset-password");
   const today = dateKey(new Date());
-  const records: (ApplicationSummary & { receivedOffer: boolean; interviewDate: string })[] = [];
+  const records: (ApplicationSummary & { receivedOffer: boolean })[] = [];
   const table = client.from("applications");
   const data: SummaryRow[] | null = overview
     ? await readPages(table.select(overviewColumns, { count: "exact" }).eq("user_id", user.id)
@@ -79,11 +63,8 @@ export async function readApplications(overview = false) {
   if (!data) return null;
   for (const row of data) {
     if (!row.companies) return null;
-    const interview = row.interviews?.find(item =>
-      item.round_name === interviewRound && item.outcome === "scheduled" && !item.scheduled_at
-    );
     records.push({
-      ...summary(row), interviewDate: interview?.scheduled_on ?? "",
+      ...summary(row),
       receivedOffer: !!row.application_status_history?.length,
     });
   }
@@ -96,23 +77,23 @@ export async function readApplication(id: string, includeHistory: boolean): Prom
   const { data, error } = await client.from("applications")
     .select(`${summaryColumns}, description, notes, salary_min_usd, salary_max_usd, posting_url,
       tasks(title, due_on, completed_at), interviews(round_name, scheduled_on, outcome, scheduled_at)`)
+    .eq("interviews.round_name", applicationRound).eq("interviews.outcome", "scheduled").is("interviews.scheduled_at", null)
     .match({ user_id: user.id, id }).single();
   if (error || !data.companies) return null;
-  const events = includeHistory
-    ? await readPages(client.from("application_status_history")
+  const [events, rounds] = includeHistory
+    ? await Promise.all([readPages(client.from("application_status_history")
       .select("previous_status, new_status, changed_at", { count: "exact" })
-      .match({ user_id: user.id, application_id: id }).order("event_no"))
-    : [];
-  if (!events) return null;
+      .match({ user_id: user.id, application_id: id }).order("event_no")),
+      readInterviews(client, user.id, id)])
+    : [[], []];
+  if (!events || !rounds) return null;
   const followUp = data.tasks.find(task => task.title === followUpTitle && !task.completed_at);
-  const interview = data.interviews.find(item =>
-    item.round_name === interviewRound && item.outcome === "scheduled" && !item.scheduled_at
-  );
+  const interview = data.interviews[0];
   return {
     ...summary(data), description: data.description ?? "", notes: data.notes ?? "",
     url: data.posting_url ?? "", salaryMin: String(data.salary_min_usd ?? ""),
     salaryMax: String(data.salary_max_usd ?? ""), followUp: followUp?.due_on ?? "",
-    interviewDate: interview?.scheduled_on ?? "",
+    interviewDate: interview?.scheduled_on ?? "", rounds,
     history: events.map(event => ({
       previous: event.previous_status === null ? null : statusLabel(event.previous_status),
       status: statusLabel(event.new_status),

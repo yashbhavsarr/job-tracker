@@ -24,16 +24,16 @@ export function Dialog({ title, children, close }: { title: string; children: Re
   );
 }
 
-export function Confirm({ title, description, action, close, confirm, busy, error }: {
-  title: string; description: string; action: string; close: () => void; confirm: () => void; busy?: boolean; error?: string;
+export function Confirm({ title, description, action, close, confirm, busy, error, busyLabel = "Deleting…" }: {
+  title: string; description: string; action: string; close: () => void; confirm: () => void; busy?: boolean; error?: string; busyLabel?: string;
 }) {
   return (
     <Dialog title={title} close={close}>
       <p className="text-muted wrap-anywhere">{description}</p>
       {error && <p role="alert" className="mt-3">{error}</p>}
-      <div className="mt-5 flex justify-end gap-3">
+      <div className="mt-5 flex flex-wrap justify-end gap-3">
         <button className="secondary" disabled={busy} onClick={close}>Cancel</button>
-        <button className="rounded-full bg-red-700 px-5 py-2 text-white" disabled={busy} onClick={confirm}>{busy ? "Deleting…" : action}</button>
+        <button className="rounded-full bg-red-700 px-5 py-2 text-white" disabled={busy} onClick={confirm}>{busy ? busyLabel : action}</button>
       </div>
     </Dialog>
   );

@@ -74,6 +74,7 @@ export async function mutateApplication(input: ApplicationChange): Promise<Mutat
       revalidatePath("/dashboard", "layout");
       return { error: "This application changed or is unavailable. Reopen it before trying again." };
     }
+    if (code === "23505") return { error: "An interview is already booked for this round and date. No changes were saved." };
     if (code === "23503") return { error: "The linked recruiter belongs to the original company." };
     if (code === "21000") return { error: "Multiple follow-ups or interviews were found. No changes were saved." };
     if (code === "PGRST202") return { error: "Application saving requires the latest database migration." };

@@ -1,3 +1,5 @@
+import type { Interview } from "@/features/interviews/model";
+
 ﻿export const statuses = ["Saved", "Applied", "Screening", "Interview", "Offer", "Rejected", "Withdrawn"] as const;
 export type Status = typeof statuses[number];
 export const modes = ["Remote", "Hybrid", "On-site"] as const;
@@ -33,4 +35,5 @@ export type Application = ApplicationFields & ApplicationSummary & {
   history: StatusChange[];
   recruiter?: Recruiter;
   interviews?: InterviewStage[];
+  rounds?: Interview[];
 };
