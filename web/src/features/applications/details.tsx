@@ -9,6 +9,7 @@ export function Details({ item, close, edit, remove, demo, schedule }: {
   const fields = [
     ["Company", item.company], ["Status", item.status], ["Location", item.location],
     ["Work mode", item.mode], ["Salary (USD)", salary], [item.status === "Saved" ? "Saved" : "Applied", item.date],
+    ...(demo ? [] : [["Recruiter", item.contact ? [item.contact.name, item.contact.email].filter(Boolean).join(" · ") : "—"]]),
     ["Follow-up", item.followUp], ...(demo ? [["Interview", item.interviewDate]] : []),
     ["Job description", item.description], ["Notes", item.notes],
   ];

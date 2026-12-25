@@ -255,9 +255,12 @@ export type Database = {
       recruiters: {
         Row: {
           company_id: string
+          create_request_id: string | null
           created_at: string
+          designation: string | null
           email: string | null
           id: string
+          linkedin_url: string | null
           name: string
           notes: string | null
           phone: string | null
@@ -267,9 +270,12 @@ export type Database = {
         ComputedFields: never
         Insert: {
           company_id: string
+          create_request_id?: string | null
           created_at?: string
+          designation?: string | null
           email?: string | null
           id?: string
+          linkedin_url?: string | null
           name: string
           notes?: string | null
           phone?: string | null
@@ -278,9 +284,12 @@ export type Database = {
         }
         Update: {
           company_id?: string
+          create_request_id?: string | null
           created_at?: string
+          designation?: string | null
           email?: string | null
           id?: string
+          linkedin_url?: string | null
           name?: string
           notes?: string | null
           phone?: string | null
@@ -406,6 +415,19 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      create_recruiter: {
+        Args: {
+          p_company: string
+          p_designation?: string
+          p_email?: string
+          p_linkedin_url?: string
+          p_name: string
+          p_notes?: string
+          p_phone?: string
+          p_request_id: string
+        }
+        Returns: string
+      }
       save_application: {
         Args: {
           p_company: string
@@ -416,6 +438,28 @@ export type Database = {
           p_interview?: string
           p_location?: string
           p_notes?: string
+          p_request_id?: string
+          p_role: string
+          p_salary_max?: number
+          p_salary_min?: number
+          p_status: Database["public"]["Enums"]["application_status"]
+          p_url?: string
+          p_version?: string
+          p_work_mode: string
+        }
+        Returns: string
+      }
+      save_application_with_recruiter: {
+        Args: {
+          p_company: string
+          p_date: string
+          p_description?: string
+          p_follow_up?: string
+          p_id?: string
+          p_interview?: string
+          p_location?: string
+          p_notes?: string
+          p_recruiter_id?: string
           p_request_id?: string
           p_role: string
           p_salary_max?: number

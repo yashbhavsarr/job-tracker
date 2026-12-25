@@ -28,7 +28,8 @@ const version = z.iso.datetime({ offset: true }).optional();
 
 export const applicationChange = z.discriminatedUnion("action", [
   z.strictObject({
-    action: z.literal("save"), id: z.uuid().optional(), version, requestId: z.uuid().optional(), fields: applicationFields,
+    action: z.literal("save"), id: z.uuid().optional(), version, requestId: z.uuid().optional(),
+    recruiterId: z.uuid().nullable().optional(), fields: applicationFields,
   }),
   z.strictObject({ action: z.literal("move"), id: z.uuid(), version, status }),
   z.strictObject({ action: z.literal("delete"), id: z.uuid(), version }),

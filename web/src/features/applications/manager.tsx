@@ -18,7 +18,7 @@ type Dialog =
   | { action: "delete"; item: ApplicationSummary };
 type Move = Extract<ApplicationChange, { action: "move" }>;
 
-export function ApplicationManager({ records, today, load, mutate, demo = false, add = false, pipeline = false }: {
+export function ApplicationManager({ records, today, load, mutate, demo = false, add = false, pipeline = false, initial }: {
   records: ApplicationSummary[];
   today: string;
   load: (id: string, includeHistory: boolean) => Promise<Application | null> | Application | null;
@@ -26,6 +26,7 @@ export function ApplicationManager({ records, today, load, mutate, demo = false,
   demo?: boolean;
   add?: boolean;
   pipeline?: boolean;
+  initial?: Application;
 }) {
   const router = useRouter();
   const locked = useRef(false);
@@ -34,7 +35,7 @@ export function ApplicationManager({ records, today, load, mutate, demo = false,
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
   const requestId = useRef<string | undefined>(undefined);
-  const [dialog, setDialog] = useState<Dialog | null>(add ? { action: "add" } : null);
+  const [dialog, setDialog] = useState<Dialog | null>(initial ? { action: "detail", item: initial } : add ? { action: "add" } : null);
   const [visible, moveCard] = useOptimistic(records, (current, change: Move) =>
     current.map(item => item.id === change.id ? { ...item, status: change.status } : item)
   );
@@ -51,7 +52,7 @@ export function ApplicationManager({ records, today, load, mutate, demo = false,
     setDialog(null);
     setError("");
     requestId.current = undefined;
-    if (add) router.replace("/dashboard/applications", { scroll: false });
+    if (add || initial) router.replace("/dashboard/applications", { scroll: false });
   }
 
   async function open(item: ApplicationSummary, action: "edit" | "detail" | "delete") {
@@ -100,12 +101,12 @@ export function ApplicationManager({ records, today, load, mutate, demo = false,
     });
   }
 
-  function save(fields: ApplicationFields) {
+  function save(fields: ApplicationFields, recruiterId?: string | null) {
     if (dialog?.action === "edit") {
-      submit({ action: "save", fields, id: dialog.item.id, version: dialog.item.updatedAt });
+      submit({ action: "save", fields, recruiterId, id: dialog.item.id, version: dialog.item.updatedAt });
     } else {
       if (!demo) requestId.current ??= crypto.randomUUID();
-      submit({ action: "save", fields, requestId: requestId.current });
+      submit({ action: "save", fields, recruiterId, requestId: requestId.current });
     }
   }
 

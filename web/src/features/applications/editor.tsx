@@ -1,11 +1,12 @@
 ﻿import { useState, type FormEvent } from "react";
 import { Dialog } from "@/components/dialog";
 import { modes, statuses, type Application, type ApplicationFields } from "@/types/application";
+import { RecruiterSelector } from "../recruiters/selector";
 import { blankApplication } from "./fields";
 
 export function Editor({ item, close, today, save, busy, failure, demo }: {
   item?: Application; close: () => void; today: string; busy: boolean; failure?: string; demo: boolean;
-  save: (fields: ApplicationFields) => void;
+  save: (fields: ApplicationFields, recruiterId?: string | null) => void;
 }) {
   const [data, setData] = useState<ApplicationFields>(() => {
     const fields = blankApplication(today);
@@ -16,6 +17,7 @@ export function Editor({ item, close, today, save, busy, failure, demo }: {
     }
     return fields;
   });
+  const [recruiter, setRecruiter] = useState(item?.contact?.id ?? "");
   const [error, setError] = useState("");
 
   function change(key: keyof ApplicationFields, value: string) {
@@ -31,7 +33,8 @@ export function Editor({ item, close, today, save, busy, failure, demo }: {
     }
     if (data.url && !/^https?:\/\//i.test(data.url)) return setError("Use an HTTP or HTTPS posting URL.");
     setError("");
-    save({ ...data, company: data.company.trim(), role: data.role.trim(), location: data.location.trim() });
+    const recruiterId = recruiter === (item?.contact?.id ?? "") ? undefined : recruiter || null;
+    save({ ...data, company: data.company.trim(), role: data.role.trim(), location: data.location.trim() }, recruiterId);
   }
 
   function input(key: keyof ApplicationFields, label: string, type = "text", required = false) {
@@ -50,6 +53,7 @@ export function Editor({ item, close, today, save, busy, failure, demo }: {
         <fieldset disabled={busy} className="grid min-w-0 grid-cols-1 gap-4 text-sm sm:grid-cols-2">
           {input("company", "Company *", "text", true)}
           {input("role", "Job role *", "text", true)}
+          {!demo && <RecruiterSelector company={data.company} value={recruiter} change={id => { setRecruiter(id); setError(""); }} />}
           {input("location", "Location")}
           <label>Work mode
             <select className="field" value={data.mode} onChange={event => change("mode", event.target.value)}>

@@ -19,7 +19,7 @@ async function writeChange(client: SessionClient, userId: string, change: Applic
   if (change.action === "save") {
     const fields = change.fields;
     if (fields.date > today) return { error: "Choose a date no later than today." };
-    const { error } = await client.rpc("save_application", {
+    const args = {
       p_id: change.id, p_version: change.version, p_request_id: change.requestId,
       p_company: fields.company, p_role: fields.role, p_status: dbStatus[fields.status],
       p_work_mode: dbMode[fields.mode], p_date: fields.date,
@@ -28,7 +28,10 @@ async function writeChange(client: SessionClient, userId: string, change: Applic
       p_salary_min: fields.salaryMin ? Number(fields.salaryMin) : undefined,
       p_salary_max: fields.salaryMax ? Number(fields.salaryMax) : undefined,
       p_follow_up: fields.followUp || undefined, p_interview: fields.interviewDate || undefined,
-    });
+    };
+    const { error } = change.recruiterId === undefined
+      ? await client.rpc("save_application", args)
+      : await client.rpc("save_application_with_recruiter", { ...args, p_recruiter_id: change.recruiterId ?? undefined });
     if (error) throw error;
     return {};
   }
@@ -75,7 +78,7 @@ export async function mutateApplication(input: ApplicationChange): Promise<Mutat
       return { error: "This application changed or is unavailable. Reopen it before trying again." };
     }
     if (code === "23505") return { error: "An interview is already booked for this round and date. No changes were saved." };
-    if (code === "23503") return { error: "The linked recruiter belongs to the original company." };
+    if (code === "23503") return { error: "Choose a recruiter from this company. To change a linked company, unlink the recruiter first." };
     if (code === "21000") return { error: "Multiple follow-ups or interviews were found. No changes were saved." };
     if (code === "PGRST202") return { error: "Application saving requires the latest database migration." };
     if (code === "42501") return { error: "You no longer have access. Please log in again." };

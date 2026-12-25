@@ -15,7 +15,7 @@ function workspaceLinks(authenticated: boolean) {
   return navigation.map(item => ({
     ...item,
     href: authenticated ? item.href.replace("/demo", "/dashboard") : item.href,
-    disabled: authenticated && !["Overview", "Applications", "Pipeline", "Interviews", "Calendar", "Analytics", "Settings"].includes(item.label),
+    disabled: authenticated && !["Overview", "Applications", "Pipeline", "Recruiters", "Interviews", "Calendar", "Analytics", "Settings"].includes(item.label),
   }));
 }
 
