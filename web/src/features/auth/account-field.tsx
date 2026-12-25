@@ -7,14 +7,14 @@ import type { UseFormRegisterReturn } from "react-hook-form";
 type Props = {
   label: string;
   field: UseFormRegisterReturn;
-  autoComplete: "email" | "current-password" | "new-password";
+  autoComplete: "name" | "email" | "current-password" | "new-password";
   error?: string;
   valid: boolean;
 };
 
 export function AccountField({ label, field, autoComplete, error, valid }: Props) {
   const [visible, setVisible] = useState(false);
-  const password = autoComplete !== "email";
+  const password = autoComplete === "new-password" || autoComplete === "current-password";
   const id = field.name;
 
   return (
@@ -25,9 +25,9 @@ export function AccountField({ label, field, autoComplete, error, valid }: Props
           {...field}
           id={id}
           required
-          type={password ? (visible ? "text" : "password") : "email"}
+          type={password ? (visible ? "text" : "password") : autoComplete === "email" ? "email" : "text"}
           autoComplete={autoComplete}
-          autoCapitalize="none"
+          autoCapitalize={autoComplete === "name" ? "words" : "none"}
           spellCheck={false}
           aria-invalid={!!error}
           aria-describedby={error ? id + "-error" : undefined}

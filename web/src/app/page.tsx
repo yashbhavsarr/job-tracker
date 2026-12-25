@@ -1,4 +1,7 @@
 import Link from "next/link";
+import { Suspense } from "react";
+import { getAuthenticatedUser } from "@/server/auth";
+import { AccountMenu } from "@/features/auth/account-menu";
 import { ArrowUp, ChartColumn, ListChecks, Milestone, Plus } from "lucide-react";
 import { ActionLink, Brand } from "@/components/links";
 import ThemeToggle from "@/components/theme-toggle";
@@ -13,8 +16,29 @@ const features = [
 const questions = [
   ["What can I track?", "Each entry covers a company, role, application date and current stage. You can keep separate entries for different roles at the same company."],
   ["How do I handle a rejection?", "Mark the application as rejected to distinguish it from roles where you are still waiting for a reply."],
-  ["Can I add my applications now?", "JobTrack 2.0 is in development. This preview uses sample data. Personal workspaces and accounts will come in a later release."],
+  ["Can I add my applications now?", "JobTrack 2.0 is in development. This preview uses sample data. You can register now. Personal application tracking is coming soon."],
 ];
+
+async function AccountLinks() {
+  const user = await getAuthenticatedUser();
+  return user ? (
+    <>
+      <Link href="/dashboard" className="primary text-sm">Open dashboard</Link>
+      <AccountMenu label={user.label} />
+    </>
+  ) : (
+    <>
+      <Link href="/login" className="rounded-full px-2 py-2 text-sm font-semibold hover:bg-panel hover:text-brand">Log in</Link>
+      <Link href="/register" className="rounded-full bg-lime px-3 py-2 text-sm font-semibold text-[#173b31] hover:bg-[#b5df70] sm:px-4">Get started</Link>
+    </>
+  );
+}
+
+async function MainAction() {
+  return await getAuthenticatedUser()
+    ? <ActionLink href="/dashboard">Open dashboard</ActionLink>
+    : <ActionLink href="/register">Get started free</ActionLink>;
+}
 
 function Header() {
   return (
@@ -27,8 +51,7 @@ function Header() {
           <a className="hover:text-brand" href="#faq">FAQ</a>
         </div>
         <div className="col-span-2 flex items-center justify-center gap-3 sm:ml-auto md:ml-0">
-          <Link href="/login" className="rounded-full px-2 py-2 text-sm font-semibold hover:bg-panel hover:text-brand">Log in</Link>
-          <Link href="/register" className="rounded-full bg-lime px-3 py-2 text-sm font-semibold text-[#173b31] hover:bg-[#b5df70] sm:px-4">Get started</Link>
+          <Suspense fallback={<span className="h-10 w-40" />}><AccountLinks /></Suspense>
         </div>
         <div className="col-start-2 row-start-1 sm:ml-3">
           <ThemeToggle />
@@ -91,13 +114,13 @@ export default function Home() {
               See where you applied, which companies invited you to interview, and where you have an offer.
             </p>
             <div className="flex flex-wrap gap-3">
-              <ActionLink href="/register">Get started free</ActionLink>
+              <Suspense fallback={<span className="h-14 w-48" />}><MainAction /></Suspense>
               <Link href="/demo" className="inline-flex items-center justify-center rounded-full border border-line bg-panel px-6 py-3.5 font-semibold hover:text-brand">
                 Explore live demo
               </Link>
             </div>
             <p className="mt-4 text-sm text-muted">
-              Authentication is not enabled yet. Try the demo without an account.
+              Try the demo without an account. Personal application tracking is coming soon.
             </p>
           </div>
           <Preview />

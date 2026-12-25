@@ -6,7 +6,11 @@ The frontend runs without credentials or paid services. Use `web/` as the Vercel
 ## Frontend
 
 - `/` includes the landing page, product preview, FAQ and a link to the demo.
-- `/login`, `/register`, `/forgot-password` and `/reset-password` preview account forms with React Hook Form and Zod validation. Account actions and Google sign-in are disabled.
+- `/register` accepts email registration with server and client validation. Email confirmation uses `/auth/confirm` and `/verify-email`.
+- `/login` supports email and password. Google OAuth is implemented and disabled until configured.
+- `/forgot-password` requests a reset link. `/reset-password` requires a verified recovery session and short-lived server proof.
+- `/dashboard` is a protected personal workspace with a saved profile and weekly goal. Anonymous visitors are redirected to login.
+- `/dashboard/settings` edits the display name and weekly goal. Email is read-only. The demo remains independent.
 - `/demo` shows sample activity, current status, recent applications, interview counts and weekly progress.
 - `/demo/applications` supports search, filters, sorting, pagination, details, editing and confirmed deletion. The table scrolls horizontally on narrow screens.
 - `/demo/pipeline` supports dragging between seven stages with dnd-kit. Use the status selector on each card for keyboard access.
@@ -19,7 +23,7 @@ The frontend runs without credentials or paid services. Use `web/` as the Vercel
 The demo starts with 16 fictional records and a weekly goal of 10. Use sample values only.
 The workspace holds changes in memory across client-side navigation. Refreshing or leaving
 the workspace discards edits. Reset restores the original records and goal after confirmation.
-Only the theme preference is saved locally. The frontend does not use authentication, a database or backend APIs.
+Only the theme preference is saved locally. The demo runs without authentication or database access.
 
 Current status includes every record. Submission totals and trends exclude roles only ever saved.
 The week starts on Monday in the browser's local time zone. Interviews and offers use recorded
@@ -58,8 +62,8 @@ Run `npm start` after a successful build to preview production locally.
 
 ## Supabase setup
 
-The landing page, account previews and demo run without Supabase. The clients validate
-configuration only when called. No page currently calls them.
+The public landing page and demo run without Supabase. The clients validate
+configuration only when called. Registration requires Supabase configuration. The dashboard requires a verified session.
 
 1. Open the Supabase project and find the project URL in Connect and the publishable key in Settings → API Keys.
 2. From `web/`, copy `.env.example` to `.env.local` if the local file does not exist.
@@ -76,14 +80,28 @@ password in a public variable.
 ### Client responsibilities
 
 - `src/lib/supabase/client.ts` exports `createClient()` for browser code. The SSR package
-  reuses the browser instance. Automatic token refresh and URL session detection are disabled.
+  reuses the browser instance. The current account flows use SSR cookies and server-side refresh.
 - `src/lib/supabase/server.ts` exports an async `createClient()` for server code. Call it
   within a request. It awaits Next.js cookies and creates a request-scoped client.
   Server Components can read cookies. Only Server Actions and Route Handlers can write them.
 - `src/lib/supabase/config.ts` validates both public values without including them in errors.
 
 Both clients use the generated `Database` type. The demo remains independent of Supabase.
-Authentication and session refresh are disabled.
+The Next.js proxy refreshes cookies on protected and account-aware requests. Server-side checks verify
+identity before personal content renders. Registration uses Supabase Auth and requires email confirmation.
+The default email service is limited to authorized team addresses and two messages per hour.
+Set the server-only `AUTH_RECOVERY_SECRET` to a separate 32-byte random hex value per environment.
+Keep `GOOGLE_AUTH_ENABLED` false until Google is configured. Do not add Google secrets to the app.
+Before testing, follow the [manual dashboard setup](docs/authentication.md#manual-supabase-configuration)
+for the exact redirect URLs and confirmation templates. The hosted settings were not changed.
+See [authentication](docs/authentication.md) for the session lifecycle, route guards,
+email delivery limits and verification results. See [Google setup](docs/authentication.md#google-oauth-setup)
+and [hosted testing](docs/authentication.md#manual-hosted-testing). No real login, recovery or Google
+flow has been tested. Run isolated checks with `node --test docs/tests/auth-authorization.mjs`.
+
+Verified sign-in initializes missing profile and settings rows with conflict-safe inserts.
+See the [account setup and production checklist](docs/authentication.md#phase-35-account-setup).
+The final build encountered localhost EACCES. Hosted authentication remains pending.
 
 ## Database migrations
 

@@ -1,4 +1,10 @@
-﻿export function getSupabaseConfig() {
+export const sessionCookies = {
+  path: "/",
+  sameSite: "lax",
+  secure: process.env.NODE_ENV === "production",
+} as const;
+
+export function getSupabaseConfig() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim();
   const publishableKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY?.trim();
 

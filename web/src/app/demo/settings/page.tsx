@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { useState } from "react";
 import { PageHeader, Panel } from "@/components/workspace";
@@ -17,7 +17,7 @@ export default function SettingsPage() {
         <Panel>
           <h2 className="text-lg font-semibold">Profile information</h2>
           <p className="mt-3">Demo guest</p>
-          <p className="text-sm text-muted">Account details and profile editing will be available with authentication.</p>
+          <p className="text-sm text-muted">Personal profile settings are available in your dashboard.</p>
         </Panel>
         <Panel>
           <h2 className="text-lg font-semibold">Appearance</h2>
