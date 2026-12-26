@@ -29,6 +29,8 @@ type Account = Awaited<ReturnType<typeof signIn>>;
 type Fixture = { name: string; account: Account; paths: Set<string> };
 
 export async function cleanup({ account: { db, owner }, name, paths }: Fixture) {
+  const tasks = await db.from("tasks").delete().eq("user_id", owner).in("title", [name, name + " edited"]);
+  if (tasks.error) throw new Error("Task fixture cleanup failed.");
   const company = await db.from("companies").select("id").match({ user_id: owner, name }).maybeSingle();
   if (company.error) throw new Error("Could not identify fixture company.");
   if (company.data) {

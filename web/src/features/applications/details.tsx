@@ -1,10 +1,15 @@
-﻿import { Dialog } from "@/components/dialog";
+﻿import { useSyncExternalStore } from "react";
+import { ApplicationTasks } from "../tasks/application-tasks";
+import { Dialog } from "@/components/dialog";
 import { compareSchedule, formatOf, scheduleLabel } from "../interviews/model";
 import type { Application } from "@/types/application";
 
-export function Details({ item, close, edit, remove, demo, schedule }: {
-  demo: boolean; schedule: () => void; item: Application; close: () => void; edit: () => void; remove: () => void;
+const subscribe = () => () => {};
+
+export function Details({ item, close, edit, remove, demo, schedule, refresh }: {
+  demo: boolean; refresh: () => void; schedule: () => void; item: Application; close: () => void; edit: () => void; remove: () => void;
 }) {
+  const hydrated = useSyncExternalStore(subscribe, () => true, () => false);
   const salary = [item.salaryMin, item.salaryMax].filter(Boolean).map(value => "$" + Number(value).toLocaleString("en-US")).join(" – ");
   const fields = [
     ["Company", item.company], ["Status", item.status], ["Location", item.location],
@@ -51,6 +56,7 @@ export function Details({ item, close, edit, remove, demo, schedule }: {
           </ul>
         </section>
       )}
+      {!demo && <ApplicationTasks position={item} tasks={item.tasks ?? []} refresh={refresh} />}
       <h3 className="mt-5 font-semibold">Status history</h3>
       {!item.history.length && <p className="mt-2 text-sm text-muted">No recorded status changes.</p>}
       <ol className="mt-2 space-y-3 text-sm">
@@ -61,8 +67,9 @@ export function Details({ item, close, edit, remove, demo, schedule }: {
               {change.status}
             </p>
             <time className="text-muted" dateTime={change.date}>
-              {demo ? change.date : new Date(change.date).toLocaleString(undefined, {
+              {demo ? change.date : new Date(change.date).toLocaleString(hydrated ? undefined : "en-US", {
                 dateStyle: "medium", timeStyle: "medium",
+                timeZone: hydrated ? undefined : "UTC",
               })}
             </time>
           </li>

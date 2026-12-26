@@ -78,6 +78,37 @@ Automatic orphan cleanup is deferred. Storage listing and deletion cannot atomic
 exclude a concurrent registration. The current upload flow has no durable lease
 to distinguish an interrupted upload from an active one, even after 24 hours.
 
+## Phase 8.1–8.2 tasks
+
+Review [20261226190000_task_management.sql](../supabase/migrations/20261226190000_task_management.sql)
+after Phase 7. Check for duplicate pending managed follow-ups before applying.
+The partial unique index rejects duplicates without deleting existing records.
+The existing database priority `normal` represents Medium. Date-only deadlines
+use `due_on` and timed deadlines additionally store a UTC instant in `due_at`.
+
+From `web/`, verify the linked V2 project, run `npx supabase migration list` and
+`npx supabase db push --dry-run`, and confirm only the task migration is pending.
+After approval, apply with `npx supabase db push` and compare the generated public
+types with `src/types/database.ts`. Run `docs/tests/tasks.sql` on a disposable
+database and `npm run test:e2e:phase8` against the isolated local stack.
+
+## Phase 8.3–8.4 reminders
+
+Apply [20261226210000_reminders.sql](../supabase/migrations/20261226210000_reminders.sql)
+after task management and before deploying the notification centre. Verify the
+linked V2 project with `npx supabase migration list` and review
+`npx supabase db push --dry-run`. Apply with `npx supabase db push` after review.
+Compare generated public types with `src/types/database.ts`. Run
+`docs/tests/reminders.sql` only on a disposable database and
+`npm run test:e2e:phase8` on the isolated local stack.
+
+Reminders are evaluated on request in the browser's reported time zone.
+Only interaction state and preferences persist. Follow-up and stale alerts
+share one occurrence per status event. Date-only interviews use today and
+tomorrow. Older completed interviews have no recorded completion timestamp
+and cannot start a post-interview countdown. Snoozes expire at local midnight
+on the selected day. Changes appear on refresh or dashboard mutations.
+
 ## Local setup
 
 Run commands from `web/` with Node.js 22. Use `npm ci` and check `npx supabase --version`.

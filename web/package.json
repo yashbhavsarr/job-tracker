@@ -8,6 +8,7 @@
     "start": "next start",
     "lint": "eslint",
     "test:e2e": "playwright test",
+    "test:e2e:phase8": "playwright test phase8",
     "test:e2e:phase7": "playwright test phase7.spec.ts",
     "test:e2e:smoke": "playwright test smoke.spec.ts",
     "test:e2e:install": "node e2e/install.mjs"

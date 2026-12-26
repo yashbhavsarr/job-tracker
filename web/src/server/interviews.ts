@@ -12,7 +12,7 @@ import { readPages } from "./read-pages";
 type Row = Database["public"]["Tables"]["interviews"]["Row"];
 const columns = "id, application_id, round_name, scheduled_on, scheduled_at, outcome, location, meeting_url, updated_at";
 
-function summary(row: Omit<Row, "created_at" | "user_id" | "notes">): Interview {
+function summary(row: Omit<Row, "created_at" | "user_id" | "notes" | "completed_at" | "reminder_revision">): Interview {
   const outcome = outcomes.find(value => value === row.outcome);
   if (!outcome) throw new Error("Unknown interview outcome");
   return {
@@ -69,7 +69,7 @@ export async function readUpcomingInterviews() {
   const earliestDay = shiftDay(now.slice(0, 10), -1);
   const query = client.from("interviews").select(columns, { count: "exact" })
     .eq("user_id", user.id).eq("outcome", "scheduled")
-    .or(`scheduled_on.gte.${earliestDay},scheduled_at.gte.${now}`).order("id");
+    .or(`scheduled_on.gte.${earliestDay},scheduled_at.gte.${earliestDay}`).order("id");
   const rows = await readPages(query);
   return rows?.map(summary) ?? null;
 }

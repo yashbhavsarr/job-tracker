@@ -3,7 +3,7 @@
 import { useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ChevronRight, Menu, PanelLeftClose, PanelLeftOpen, X } from "lucide-react";
+import { Bell, ChevronRight, ListChecks, Menu, PanelLeftClose, PanelLeftOpen, X } from "lucide-react";
 import { Brand } from "@/components/links";
 import ThemeToggle from "@/components/theme-toggle";
 import { ApplicationFiltersProvider } from "../applications/filters";
@@ -12,11 +12,20 @@ import { navigation, overview } from "./navigation";
 const control = "grid size-10 place-items-center rounded-xl text-muted hover:bg-paper hover:text-ink";
 
 function workspaceLinks(authenticated: boolean) {
-  return navigation.map(item => ({
+  const links = navigation.map(item => ({
     ...item,
     href: authenticated ? item.href === "/demo/resume" ? "/dashboard/resumes" : item.href.replace("/demo", "/dashboard") : item.href,
     disabled: authenticated && !["Overview", "Applications", "Pipeline", "Recruiters", "Interviews", "Calendar", "Analytics", "Résumé", "Settings"].includes(item.label),
   }));
+  if (authenticated) {
+    links.splice(links.findIndex(item => item.label === "Calendar") + 1, 0, {
+      label: "Tasks", href: "/dashboard/tasks", icon: ListChecks, disabled: false,
+    });
+    links.splice(links.length - 1, 0, {
+      label: "Notifications", href: "/dashboard/notifications", icon: Bell, disabled: false,
+    });
+  }
+  return links;
 }
 
 function Navigation({ authenticated, collapsed = false, onNavigate }: {
@@ -74,15 +83,15 @@ function Breadcrumbs({ authenticated }: { authenticated: boolean }) {
   const path = usePathname();
   const current = workspaceLinks(authenticated).find(item => item.href === path) ?? overview;
   return (
-    <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-sm">
+    <nav aria-label="Breadcrumb" className="flex min-w-0 items-center gap-2 text-sm">
       <Link href={authenticated ? "/dashboard" : "/demo"} className="hidden text-muted hover:underline sm:inline">{authenticated ? "Workspace" : "Demo"}</Link>
       <ChevronRight size={14} className="hidden text-muted sm:block" />
-      <span aria-current="page" className="font-medium">{current.label}</span>
+      <span aria-current="page" className="truncate font-medium">{current.label}</span>
     </nav>
   );
 }
 
-export function Workspace({ children, accountMenu }: { children: ReactNode; accountMenu?: ReactNode }) {
+export function Workspace({ children, accountMenu, notifications }: { children: ReactNode; accountMenu?: ReactNode; notifications?: ReactNode }) {
   const authenticated = !!accountMenu;
   const [collapsed, setCollapsed] = useState(false);
   const drawer = useRef<HTMLDialogElement>(null);
@@ -119,6 +128,7 @@ export function Workspace({ children, accountMenu }: { children: ReactNode; acco
           </button>
           <Breadcrumbs authenticated={authenticated} />
           <div className="ml-auto flex shrink-0 items-center gap-2 sm:gap-4">
+            {notifications}
             <ThemeToggle />
             {accountMenu ?? <ProfileMenu />}
           </div>

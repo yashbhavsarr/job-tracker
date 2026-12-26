@@ -6,6 +6,8 @@ import { Dialog } from "@/components/dialog";
 import { useRouter, useSearchParams } from "next/navigation";
 import { ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
 import { PageHeader, Panel, Skeleton } from "@/components/workspace";
+import { useTaskDialogs } from "../tasks/dialogs";
+import { compareDue, dueLabel, taskView, type Task } from "../tasks/model";
 import { dateKey } from "../applications/fields";
 import { dateInMonth, groupByDay, monthCells, shiftMonth, validDate, validMonth } from "./calendar-dates";
 import { useInterviewClock } from "./clock";
@@ -16,6 +18,7 @@ type Props = {
   month: string;
   positions: Position[];
   interviews: Interview[];
+  tasks: Task[];
   defaultMonth: boolean;
   add: boolean;
 };
@@ -84,7 +87,7 @@ export function InterviewCalendar(props: Props) {
   return <CalendarBoard {...props} today={today} now={now} />;
 }
 
-function CalendarBoard({ month, positions, interviews, add, today, now }: Props & { today: string; now: number }) {
+function CalendarBoard({ month, positions, interviews, tasks, add, today, now }: Props & { today: string; now: number }) {
   const narrow = useSyncExternalStore(subscribe, () => window.matchMedia(mobile).matches, () => false);
   const params = useSearchParams();
   const view = params.get("view") ?? (narrow ? "agenda" : "month");
@@ -98,13 +101,24 @@ function CalendarBoard({ month, positions, interviews, add, today, now }: Props 
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState("All");
   const { dialogs, open, schedule, busy } = useInterviewDialogs(positions, add ? today : undefined);
+  const taskActions = useTaskDialogs(positions);
   const byId = new Map(positions.map(position => [position.id, position]));
   const term = query.trim().toLowerCase();
-  const days = groupByDay(interviews.filter(item => {
+  const interviewsByDay = groupByDay(interviews.filter(item => {
     const position = byId.get(item.applicationId);
     return (filter === "All" || filter === period(item, now))
       && [item.round, position?.company, position?.role].some(value => value?.toLowerCase().includes(term));
   }), month);
+  const days = new Map<string, (Interview | Task)[]>(interviewsByDay);
+  for (const task of [...tasks].sort(compareDue)) {
+    const { date } = localSchedule(task);
+    const position = byId.get(task.applicationId ?? "");
+    const state = taskView(task, now);
+    const group = state === "Today" || state === "Upcoming" ? "Upcoming" : "Past";
+    if (!date.startsWith(month + "-") || (filter !== "All" && filter !== group)) continue;
+    if (![task.title, position?.company, position?.role].some(value => value?.toLowerCase().includes(term))) continue;
+    days.set(date, [...(days.get(date) ?? []), task]);
+  }
   const heading = new Date(month + "-01T12:00:00").toLocaleDateString(undefined, { month: "long", year: "numeric" });
 
   useEffect(() => {
@@ -138,7 +152,17 @@ function CalendarBoard({ month, positions, interviews, add, today, now }: Props 
     window.history.replaceState(null, "", url);
   }
 
-  function event(item: Interview, compact = false) {
+  function event(item: Interview | Task, compact = false) {
+    if ("title" in item) {
+      return (
+        <button key={item.id} disabled={taskActions.busy} onClick={() => taskActions.view(item)}
+          className="block w-full min-w-0 rounded-lg border-l-4 border-amber-500 bg-paper p-2 text-left text-ink hover:underline">
+          <span className="block text-xs font-semibold">Task · {taskView(item, now)}</span>
+          <span className={compact ? "block truncate text-xs" : "block text-sm wrap-anywhere"}>{item.title}</span>
+          <span className="block text-xs text-muted">{dueLabel(item)}</span>
+        </button>
+      );
+    }
     const position = byId.get(item.applicationId);
     const state = period(item, now);
     const status = item.outcome === "scheduled" ? state : item.outcome;
@@ -169,15 +193,16 @@ function CalendarBoard({ month, positions, interviews, add, today, now }: Props 
             onClick={() => { select(day); schedule(day); }}>Schedule</button>
         </div>
         {items.map(item => event(item))}
-        {!items.length && <p className="text-sm text-muted">No interviews on this date.</p>}
+        {!items.length && <p className="text-sm text-muted">No interviews or tasks on this date.</p>}
       </section>
     );
   }
 
   return (
     <>
-      <PageHeader title="Calendar" description="Interview dates and times in your local time zone." />
+      <PageHeader title="Calendar" description="Interviews and tasks in your local time zone." />
       {dialogs}
+      {taskActions.dialogs}
       {pickerOpen && <MonthPicker month={month} choose={chooseMonth} close={() => setPickerOpen(false)} />}
       <Panel className="min-w-0">
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -208,9 +233,9 @@ function CalendarBoard({ month, positions, interviews, add, today, now }: Props 
           </div>
         </div>
         <div className="my-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <input className="field" type="search" aria-label="Search company, position or round"
-            placeholder="Company, position or round" value={query} onChange={event => setQuery(event.target.value)} />
-          <select className="field" aria-label="Filter interviews" value={filter} onChange={event => setFilter(event.target.value)}>
+          <input className="field" type="search" aria-label="Search company, position, round or task"
+            placeholder="Company, position, round or task" value={query} onChange={event => setQuery(event.target.value)} />
+          <select className="field" aria-label="Filter calendar" value={filter} onChange={event => setFilter(event.target.value)}>
             {["All", "Upcoming", "Past", "Cancelled"].map(value => <option key={value}>{value}</option>)}
           </select>
         </div>
@@ -227,7 +252,7 @@ function CalendarBoard({ month, positions, interviews, add, today, now }: Props 
             <button className="primary" disabled={busy} onClick={() => schedule(selected)}>Schedule interview</button>
           ) : <Link className="text-brand underline" href="/dashboard/applications?add=1">Add an application to schedule interviews</Link>}
         </div>
-        {!days.size && <p className="mb-4 text-sm text-muted" role="status">No matching interviews this month.</p>}
+        {!days.size && <p className="mb-4 text-sm text-muted" role="status">No matching events this month.</p>}
         {agenda ? (
           <div className="space-y-2">
             {[...new Set([...days.keys(), selected])].sort().map(dayList)}
@@ -246,7 +271,7 @@ function CalendarBoard({ month, positions, interviews, add, today, now }: Props 
                   <div key={day} className={"min-w-0 rounded-xl border p-1 md:min-h-28 " +
                     (selected === day ? "border-brand bg-paper" : "border-line")}>
                     <button aria-pressed={selected === day} aria-current={day === today ? "date" : undefined}
-                      aria-label={dateLabel(day) + ", " + count + " interviews"}
+                      aria-label={dateLabel(day) + ", " + count + " events"}
                       className={"grid min-h-9 w-full place-items-center rounded-lg text-sm font-semibold " +
                         (day === today ? "bg-lime text-[#173b31]" : "hover:bg-paper")}
                       onClick={() => select(day)}>

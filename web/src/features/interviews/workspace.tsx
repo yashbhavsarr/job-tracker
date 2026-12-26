@@ -1,5 +1,6 @@
 "use client";
 
+import { useRecordLink } from "@/hooks/use-record-link";
 import { useState } from "react";
 import Link from "next/link";
 import { PageHeader, Panel, Skeleton } from "@/components/workspace";
@@ -14,6 +15,7 @@ export function InterviewWorkspace({ positions, interviews }: { positions: Posit
   const [outcome, setOutcome] = useState("");
   const [reverse, setReverse] = useState(false);
   const { dialogs, open, schedule, busy } = useInterviewDialogs(positions);
+  useRecordLink("interview", interviews, item => open(item, "view"), now !== null);
   const byId = new Map(positions.map(row => [row.id, row]));
 
   const term = query.trim().toLowerCase();

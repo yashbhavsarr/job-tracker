@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { requireAccountContext } from "./auth";
 import { hasRecovery } from "./recovery";
 import { readPages } from "./read-pages";
+import { readTasks } from "./tasks";
 import { readInterviews } from "./interviews";
 import { applicationRound } from "@/features/interviews/model";
 import { dateKey } from "@/features/applications/fields";
@@ -77,16 +78,17 @@ export async function readApplication(id: string, includeHistory: boolean): Prom
   const { data, error } = await client.from("applications")
     .select(`${summaryColumns}, recruiters(id, name, email), resumes(id, name, version), description, notes, salary_min_usd, salary_max_usd, posting_url,
       tasks(title, due_on, completed_at), interviews(round_name, scheduled_on, outcome, scheduled_at)`)
+    .eq("tasks.title", followUpTitle).is("tasks.completed_at", null)
     .eq("interviews.round_name", applicationRound).eq("interviews.outcome", "scheduled").is("interviews.scheduled_at", null)
     .match({ user_id: user.id, id }).single();
   if (error || !data.companies) return null;
-  const [events, rounds] = includeHistory
+  const [events, rounds, tasks] = includeHistory
     ? await Promise.all([readPages(client.from("application_status_history")
       .select("previous_status, new_status, changed_at", { count: "exact" })
       .match({ user_id: user.id, application_id: id }).order("event_no")),
-      readInterviews(client, user.id, id)])
-    : [[], []];
-  if (!events || !rounds) return null;
+      readInterviews(client, user.id, id), readTasks(client, user.id, { applicationId: id })])
+    : [[], [], []];
+  if (!events || !rounds || !tasks) return null;
   const followUp = data.tasks.find(task => task.title === followUpTitle && !task.completed_at);
   const interview = data.interviews[0];
   return {
@@ -96,7 +98,7 @@ export async function readApplication(id: string, includeHistory: boolean): Prom
     description: data.description ?? "", notes: data.notes ?? "",
     url: data.posting_url ?? "", salaryMin: String(data.salary_min_usd ?? ""),
     salaryMax: String(data.salary_max_usd ?? ""), followUp: followUp?.due_on ?? "",
-    interviewDate: interview?.scheduled_on ?? "", rounds,
+    interviewDate: interview?.scheduled_on ?? "", rounds, tasks,
     history: events.map(event => ({
       previous: event.previous_status === null ? null : statusLabel(event.previous_status),
       status: statusLabel(event.new_status),

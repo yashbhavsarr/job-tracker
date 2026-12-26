@@ -8,13 +8,21 @@ import { requireUser } from "@/server/auth";
 import { hasRecovery } from "@/server/recovery";
 import { SetupRetry } from "@/features/account/settings";
 
+import { NotificationBell } from "@/features/notifications/centre";
+import { readNotifications } from "@/server/notifications";
+
+async function Bell() {
+  return <NotificationBell data={await readNotifications()} />;
+}
+
 async function PrivateWorkspace({ children }: { children: ReactNode }) {
   const user = await requireUser();
   if (await hasRecovery(user)) redirect("/reset-password");
   const account = await readAccount();
   return (
     <div id="private-dashboard">
-      <Workspace accountMenu={<AccountMenu label={account.name} />}>
+      <Workspace notifications={<Suspense fallback={<Skeleton className="size-10" />}><Bell /></Suspense>}
+        accountMenu={<AccountMenu label={account.name} />}>
         {account.incomplete || account.failed ? <SetupRetry failed={account.failed} /> : children}
       </Workspace>
     </div>

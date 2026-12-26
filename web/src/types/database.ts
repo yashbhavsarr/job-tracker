@@ -179,12 +179,14 @@ export type Database = {
       interviews: {
         Row: {
           application_id: string
+          completed_at: string | null
           created_at: string
           id: string
           location: string | null
           meeting_url: string | null
           notes: string | null
           outcome: string
+          reminder_revision: number
           round_name: string
           scheduled_at: string | null
           scheduled_on: string | null
@@ -194,12 +196,14 @@ export type Database = {
         ComputedFields: never
         Insert: {
           application_id: string
+          completed_at?: string | null
           created_at?: string
           id?: string
           location?: string | null
           meeting_url?: string | null
           notes?: string | null
           outcome?: string
+          reminder_revision?: number
           round_name: string
           scheduled_at?: string | null
           scheduled_on?: string | null
@@ -208,12 +212,14 @@ export type Database = {
         }
         Update: {
           application_id?: string
+          completed_at?: string | null
           created_at?: string
           id?: string
           location?: string | null
           meeting_url?: string | null
           notes?: string | null
           outcome?: string
+          reminder_revision?: number
           round_name?: string
           scheduled_at?: string | null
           scheduled_on?: string | null
@@ -306,6 +312,31 @@ export type Database = {
           },
         ]
       }
+      reminder_state: {
+        Row: {
+          dismissed: boolean
+          is_read: boolean
+          occurrence_key: string
+          snoozed_until: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          dismissed?: boolean
+          is_read?: boolean
+          occurrence_key: string
+          snoozed_until?: string | null
+          user_id?: string
+        }
+        Update: {
+          dismissed?: boolean
+          is_read?: boolean
+          occurrence_key?: string
+          snoozed_until?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
       resumes: {
         Row: {
           created_at: string
@@ -351,35 +382,50 @@ export type Database = {
       }
       tasks: {
         Row: {
-          application_id: string
+          application_id: string | null
+          category: string
           completed_at: string | null
+          create_request_id: string | null
           created_at: string
+          description: string | null
+          due_at: string | null
           due_on: string
           id: string
           priority: string
+          reminder_revision: number
           title: string
           updated_at: string
           user_id: string
         }
         ComputedFields: never
         Insert: {
-          application_id: string
+          application_id?: string | null
+          category?: string
           completed_at?: string | null
+          create_request_id?: string | null
           created_at?: string
+          description?: string | null
+          due_at?: string | null
           due_on: string
           id?: string
           priority?: string
+          reminder_revision?: number
           title: string
           updated_at?: string
           user_id?: string
         }
         Update: {
-          application_id?: string
+          application_id?: string | null
+          category?: string
           completed_at?: string | null
+          create_request_id?: string | null
           created_at?: string
+          description?: string | null
+          due_at?: string | null
           due_on?: string
           id?: string
           priority?: string
+          reminder_revision?: number
           title?: string
           updated_at?: string
           user_id?: string
@@ -397,7 +443,10 @@ export type Database = {
       user_settings: {
         Row: {
           created_at: string
+          follow_up_days: number
           id: string
+          reminder_categories: string[]
+          stale_days: number
           updated_at: string
           user_id: string
           weekly_goal: number
@@ -405,14 +454,20 @@ export type Database = {
         ComputedFields: never
         Insert: {
           created_at?: string
+          follow_up_days?: number
           id?: string
+          reminder_categories?: string[]
+          stale_days?: number
           updated_at?: string
           user_id?: string
           weekly_goal?: number
         }
         Update: {
           created_at?: string
+          follow_up_days?: number
           id?: string
+          reminder_categories?: string[]
+          stale_days?: number
           updated_at?: string
           user_id?: string
           weekly_goal?: number

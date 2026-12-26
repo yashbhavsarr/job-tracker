@@ -3,6 +3,9 @@ import { PageHeader, Panel, Skeleton } from "@/components/workspace";
 import { SettingsForm } from "@/features/account/settings";
 import { readAccount } from "@/server/account";
 
+import { ReminderSettings } from "@/features/notifications/preferences";
+import { readPreferences } from "@/server/notifications";
+
 export default function SettingsPage() {
   return (
     <Suspense fallback={<Skeleton className="h-48" />}>
@@ -12,7 +15,7 @@ export default function SettingsPage() {
 }
 
 async function SettingsContent() {
-  const { name, email, provider, goal } = await readAccount();
+  const [{ name, email, provider, goal }, preferences] = await Promise.all([readAccount(), readPreferences()]);
   return (
     <>
       <PageHeader title="Settings" description="Your personal account and preferences" />
@@ -32,6 +35,7 @@ async function SettingsContent() {
           <p className="mt-4 text-sm text-muted">Your theme choice stays on this browser.</p>
         </Panel>
       </div>
+      <ReminderSettings saved={preferences} />
     </>
   );
 }

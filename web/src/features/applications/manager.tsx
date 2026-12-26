@@ -134,6 +134,7 @@ export function ApplicationManager({ records, today, load, mutate, demo = false,
           demo={demo} failure={error} save={save} />
       )}
       {dialog?.action === "detail" && <Details item={dialog.item} close={close} demo={demo}
+        refresh={() => void open(dialog.item, "detail")}
         schedule={() => setDialog({ action: "schedule", item: dialog.item })}
         edit={() => setDialog({ action: "edit", item: dialog.item })} remove={() => setDialog({ action: "delete", item: dialog.item })} />}
       {dialog?.action === "schedule" && (

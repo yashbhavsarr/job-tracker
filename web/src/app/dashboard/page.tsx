@@ -3,6 +3,8 @@ import { ApplicationCounts, RecentApplications } from "@/features/applications/o
 import { weekStart } from "@/features/analytics/metrics";
 import { GoalProgress } from "@/components/weekly-goal";
 import { Feedback } from "@/features/auth/feedback";
+import { UpcomingTasks } from "@/features/tasks/upcoming";
+import { readDashboardTasks } from "@/server/tasks";
 import { UpcomingCount } from "@/features/interviews/clock";
 import { UpcomingInterviews } from "@/features/interviews/upcoming";
 import { readUpcomingInterviews } from "@/server/interviews";
@@ -22,8 +24,8 @@ export default function DashboardPage({ searchParams }: DashboardProps) {
 }
 
 async function DashboardContent({ searchParams }: DashboardProps) {
-  const [{ welcome }, account, data, schedules] = await Promise.all([
-    searchParams, readAccount(), readApplications(true), readUpcomingInterviews(),
+  const [{ welcome }, account, data, schedules, tasks] = await Promise.all([
+    searchParams, readAccount(), readApplications(true), readUpcomingInterviews(), readDashboardTasks(),
   ]);
   if (!data) return <Feedback state="error">Could not load applications. Try again later.</Feedback>;
   const { records, today } = data;
@@ -52,6 +54,7 @@ async function DashboardContent({ searchParams }: DashboardProps) {
         <RecentApplications recent={recent} />
         {account.goal && <GoalProgress weekly={weekly} goal={account.goal} settings="/dashboard/settings" />}
       </div>
+      <UpcomingTasks tasks={tasks} interviews={schedules} />
       <UpcomingInterviews interviews={schedules} positions={records.map(({ id, role, company }) => ({ id, role, company }))} />
     </div>
   );

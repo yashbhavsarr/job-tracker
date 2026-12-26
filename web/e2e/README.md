@@ -14,7 +14,7 @@ Run commands from `web/` with Node 22. Install dependencies with `npm ci` and
    service-role keys. The test runner ignores the application's `.env.local`
    for credentials and overrides the Next server's Supabase configuration.
 4. Stop any existing Next development server for this project. Run
-   `npm run test:e2e:phase7` or `npm run test:e2e`. Playwright starts a fresh
+   `npm run test:e2e:phase7` or `npm run test:e2e:phase8` for tasks and reminders, or `npm run test:e2e`. Playwright starts a fresh
    development server at `http://localhost:3100` and never reuses one for writes.
 
 With no E2E variables configured, authenticated tests skip. Incomplete or

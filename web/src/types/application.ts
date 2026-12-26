@@ -1,3 +1,4 @@
+import type { Task } from "@/features/tasks/model";
 import type { Interview } from "@/features/interviews/model";
 
 ﻿export const statuses = ["Saved", "Applied", "Screening", "Interview", "Offer", "Rejected", "Withdrawn"] as const;
@@ -38,4 +39,5 @@ export type Application = ApplicationFields & ApplicationSummary & {
   contact?: { id: string; name: string; email: string };
   interviews?: InterviewStage[];
   rounds?: Interview[];
+  tasks?: Task[];
 };
