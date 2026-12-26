@@ -101,12 +101,12 @@ export function ApplicationManager({ records, today, load, mutate, demo = false,
     });
   }
 
-  function save(fields: ApplicationFields, recruiterId?: string | null) {
+  function save(fields: ApplicationFields, recruiterId?: string | null, resumeId?: string | null) {
     if (dialog?.action === "edit") {
-      submit({ action: "save", fields, recruiterId, id: dialog.item.id, version: dialog.item.updatedAt });
+      submit({ action: "save", fields, recruiterId, resumeId, id: dialog.item.id, version: dialog.item.updatedAt });
     } else {
       if (!demo) requestId.current ??= crypto.randomUUID();
-      submit({ action: "save", fields, recruiterId, requestId: requestId.current });
+      submit({ action: "save", fields, recruiterId, resumeId, requestId: requestId.current });
     }
   }
 

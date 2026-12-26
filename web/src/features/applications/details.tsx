@@ -24,6 +24,16 @@ export function Details({ item, close, edit, remove, demo, schedule }: {
         ))}
       </dl>
       {item.url && <a className="mt-4 block wrap-anywhere text-brand underline" href={item.url} target="_blank" rel="noopener noreferrer">{item.url}</a>}
+      {!demo && item.linkedResume && (
+        <section className="mt-5 text-sm wrap-anywhere">
+          <h3 className="font-semibold">Linked résumé</h3>
+          <p>{item.linkedResume.name} · v{item.linkedResume.version}</p>
+          <div className="mt-2 flex gap-4 text-brand">
+            <a href={"/dashboard/resumes/file?id=" + item.linkedResume.id} target="_blank" rel="noopener noreferrer" className="underline">Preview</a>
+            <a href={"/dashboard/resumes/file?id=" + item.linkedResume.id + "&download=1"} className="underline">Download</a>
+          </div>
+        </section>
+      )}
       {!demo && (
         <section className="mt-5">
           <div className="flex flex-wrap items-center justify-between gap-2">

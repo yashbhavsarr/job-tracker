@@ -44,3 +44,10 @@ next-env.d.ts
 .vercel
 .env*
 !/.env.example
+
+# Playwright credentials, sessions and failure artifacts
+!/.env.e2e.example
+/playwright/.auth/
+/test-results/
+/playwright-report/
+/blob-report/

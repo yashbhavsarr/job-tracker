@@ -309,8 +309,11 @@ export type Database = {
       resumes: {
         Row: {
           created_at: string
+          deleting: boolean
           id: string
+          is_default: boolean
           name: string
+          size_bytes: number | null
           storage_path: string
           updated_at: string
           uploaded_at: string
@@ -320,8 +323,11 @@ export type Database = {
         ComputedFields: never
         Insert: {
           created_at?: string
+          deleting?: boolean
           id?: string
+          is_default?: boolean
           name: string
+          size_bytes?: number | null
           storage_path: string
           updated_at?: string
           uploaded_at?: string
@@ -330,8 +336,11 @@ export type Database = {
         }
         Update: {
           created_at?: string
+          deleting?: boolean
           id?: string
+          is_default?: boolean
           name?: string
+          size_bytes?: number | null
           storage_path?: string
           updated_at?: string
           uploaded_at?: string
@@ -470,6 +479,34 @@ export type Database = {
           p_work_mode: string
         }
         Returns: string
+      }
+      save_application_with_resume: {
+        Args: {
+          p_change_recruiter?: boolean
+          p_company: string
+          p_date: string
+          p_description?: string
+          p_follow_up?: string
+          p_id?: string
+          p_interview?: string
+          p_location?: string
+          p_notes?: string
+          p_recruiter_id?: string
+          p_request_id?: string
+          p_resume_id?: string
+          p_role: string
+          p_salary_max?: number
+          p_salary_min?: number
+          p_status: Database["public"]["Enums"]["application_status"]
+          p_url?: string
+          p_version?: string
+          p_work_mode: string
+        }
+        Returns: string
+      }
+      set_default_resume: {
+        Args: { p_enabled: boolean; p_id: string }
+        Returns: undefined
       }
     }
     Enums: {

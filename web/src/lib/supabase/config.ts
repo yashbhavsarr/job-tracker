@@ -16,7 +16,9 @@ export function getSupabaseConfig() {
   }
 
   const project = URL.parse(url);
-  if (!project || project.protocol !== "https:" || project.username || project.password ||
+  const localTest = process.env.NODE_ENV === "development" && process.env.NEXT_PUBLIC_JOBTRACK_E2E === "1"
+    && url === "http://127.0.0.1:54321";
+  if (!project || (!localTest && project.protocol !== "https:") || project.username || project.password ||
       project.pathname !== "/" || project.search || project.hash) {
     throw new Error("NEXT_PUBLIC_SUPABASE_URL must be an HTTPS project origin.");
   }

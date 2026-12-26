@@ -34,6 +34,7 @@ export type ApplicationSummary = Pick<ApplicationFields, "company" | "role" | "l
 export type Application = ApplicationFields & ApplicationSummary & {
   history: StatusChange[];
   recruiter?: Recruiter;
+  linkedResume?: { id: string; name: string; version: number };
   contact?: { id: string; name: string; email: string };
   interviews?: InterviewStage[];
   rounds?: Interview[];

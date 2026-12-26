@@ -42,6 +42,42 @@ the affected owners before retrying. On a disposable cluster, run the migration 
 by `docs/tests/interviews.sql`. Verify scheduling, rescheduling and cancellation in the
 authenticated workspace, including a Phase 4 interview.
 
+## Phase 7 private résumé library
+
+After Phases 1–6, review [20261226150000_resume_library.sql](../supabase/migrations/20261226150000_resume_library.sql).
+From `web/`, verify the linked V2 project and run `npx supabase migration list` and
+`npx supabase db push --dry-run`. Confirm only this migration is pending and the
+`resumes` bucket is unused. Apply with `npx supabase db push` after approval.
+Compare `npx supabase gen types typescript --linked --schema public` with
+`src/types/database.ts` before releasing the library.
+
+Check that the private bucket accepts only application/pdf up to 5,242,880 bytes.
+Review existing Storage policies for broad grants. Verify owner isolation, signed
+links, invalid PDF cleanup and linked-file deletion protection with two test accounts.
+Existing metadata with legacy paths needs a separate review before use. The migration
+preserves those rows and changes the application FK to prevent automatic unlinking.
+
+Uploads go directly to Storage to avoid the Vercel request limit. The server checks
+PDF structure and size before recording a version. Interrupted transfers can leave
+unregistered objects. Review owner-scoped orphan objects through the Storage API
+before removing them. Run `docs/tests/resumes.sql` only on a disposable test database.
+
+## Phase 7.3–7.4 résumé integration
+
+After the private bucket migration, verify the linked V2 project and run
+`npx supabase migration list` and `npx supabase db push --dry-run` from `web/`.
+Confirm only [20261226170000_resume_integration.sql](../supabase/migrations/20261226170000_resume_integration.sql)
+is pending. Apply with `npx supabase db push` before releasing the updated UI.
+Check the generated public types for `is_default`, `set_default_resume` and
+`save_application_with_resume`. Existing versions start without a default.
+Verify switching defaults, linking and unlinking, and current-link metrics using
+two accounts. Run `docs/tests/resume-integration.sql` only on a disposable cluster
+after the previous migrations and the mock Storage setup in `docs/tests/resumes.sql`.
+
+Automatic orphan cleanup is deferred. Storage listing and deletion cannot atomically
+exclude a concurrent registration. The current upload flow has no durable lease
+to distinguish an interrupted upload from an active one, even after 24 hours.
+
 ## Local setup
 
 Run commands from `web/` with Node.js 22. Use `npm ci` and check `npx supabase --version`.

@@ -29,7 +29,12 @@ async function writeChange(client: SessionClient, userId: string, change: Applic
       p_salary_max: fields.salaryMax ? Number(fields.salaryMax) : undefined,
       p_follow_up: fields.followUp || undefined, p_interview: fields.interviewDate || undefined,
     };
-    const { error } = change.recruiterId === undefined
+    const { error } = change.resumeId !== undefined
+      ? await client.rpc("save_application_with_resume", {
+        ...args, p_resume_id: change.resumeId ?? undefined,
+        p_change_recruiter: change.recruiterId !== undefined, p_recruiter_id: change.recruiterId ?? undefined,
+      })
+      : change.recruiterId === undefined
       ? await client.rpc("save_application", args)
       : await client.rpc("save_application_with_recruiter", { ...args, p_recruiter_id: change.recruiterId ?? undefined });
     if (error) throw error;
@@ -78,6 +83,9 @@ export async function mutateApplication(input: ApplicationChange): Promise<Mutat
       return { error: "This application changed or is unavailable. Reopen it before trying again." };
     }
     if (code === "23505") return { error: "An interview is already booked for this round and date. No changes were saved." };
+    if (code === "23503" && parsed.data.action === "save" && parsed.data.resumeId) {
+      return { error: "Check the selected résumé and recruiter. Only available versions and matching contacts can be linked." };
+    }
     if (code === "23503") return { error: "Choose a recruiter from this company. To change a linked company, unlink the recruiter first." };
     if (code === "21000") return { error: "Multiple follow-ups or interviews were found. No changes were saved." };
     if (code === "PGRST202") return { error: "Application saving requires the latest database migration." };

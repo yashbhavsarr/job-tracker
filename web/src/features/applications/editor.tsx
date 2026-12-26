@@ -1,12 +1,15 @@
-﻿import { useState, type FormEvent } from "react";
+﻿import { useEffect, useState, type FormEvent } from "react";
 import { Dialog } from "@/components/dialog";
 import { modes, statuses, type Application, type ApplicationFields } from "@/types/application";
+import { loadResumeChoices } from "@/server/resume-actions";
+import { ResumeSelector } from "../resumes/selector";
+import { initialResume, resumeChange, type ResumeChoice } from "../resumes/model";
 import { RecruiterSelector } from "../recruiters/selector";
 import { blankApplication } from "./fields";
 
 export function Editor({ item, close, today, save, busy, failure, demo }: {
   item?: Application; close: () => void; today: string; busy: boolean; failure?: string; demo: boolean;
-  save: (fields: ApplicationFields, recruiterId?: string | null) => void;
+  save: (fields: ApplicationFields, recruiterId?: string | null, resumeId?: string | null) => void;
 }) {
   const [data, setData] = useState<ApplicationFields>(() => {
     const fields = blankApplication(today);
@@ -20,6 +23,20 @@ export function Editor({ item, close, today, save, busy, failure, demo }: {
   const [recruiter, setRecruiter] = useState(item?.contact?.id ?? "");
   const [error, setError] = useState("");
 
+  const [choices, setChoices] = useState<ResumeChoice[] | null>();
+  const [resume, setResume] = useState(item?.linkedResume?.id ?? "");
+
+  useEffect(() => {
+    if (demo) return;
+    let active = true;
+    loadResumeChoices().then(rows => {
+      if (!active) return;
+      setChoices(rows);
+      setResume(initialResume(rows ?? [], item));
+    }, () => { if (active) setChoices(null); });
+    return () => { active = false; };
+  }, [demo, item]);
+
   function change(key: keyof ApplicationFields, value: string) {
     setData(current => ({ ...current, [key]: value }));
     setError("");
@@ -27,6 +44,7 @@ export function Editor({ item, close, today, save, busy, failure, demo }: {
 
   function submit(event: FormEvent) {
     event.preventDefault();
+    if (!demo && choices === undefined) return;
     if (!data.company.trim() || !data.role.trim()) return setError("Enter a company and job role.");
     if (data.salaryMin && data.salaryMax && Number(data.salaryMin) > Number(data.salaryMax)) {
       return setError("Maximum salary must be at least the minimum salary.");
@@ -34,7 +52,8 @@ export function Editor({ item, close, today, save, busy, failure, demo }: {
     if (data.url && !/^https?:\/\//i.test(data.url)) return setError("Use an HTTP or HTTPS posting URL.");
     setError("");
     const recruiterId = recruiter === (item?.contact?.id ?? "") ? undefined : recruiter || null;
-    save({ ...data, company: data.company.trim(), role: data.role.trim(), location: data.location.trim() }, recruiterId);
+    const resumeId = resumeChange(resume, item?.linkedResume?.id);
+    save({ ...data, company: data.company.trim(), role: data.role.trim(), location: data.location.trim() }, recruiterId, resumeId);
   }
 
   function input(key: keyof ApplicationFields, label: string, type = "text", required = false) {
@@ -54,6 +73,7 @@ export function Editor({ item, close, today, save, busy, failure, demo }: {
           {input("company", "Company *", "text", true)}
           {input("role", "Job role *", "text", true)}
           {!demo && <RecruiterSelector company={data.company} value={recruiter} change={id => { setRecruiter(id); setError(""); }} />}
+          {!demo && <ResumeSelector choices={choices} selected={resume} change={setResume} />}
           {input("location", "Location")}
           <label>Work mode
             <select className="field" value={data.mode} onChange={event => change("mode", event.target.value)}>
@@ -80,7 +100,7 @@ export function Editor({ item, close, today, save, busy, failure, demo }: {
             {(error || failure) && <p role="alert" className="mb-3 font-medium text-ink">{error || failure}</p>}
             <div className="flex flex-wrap justify-end gap-3">
               <button type="button" className="secondary" onClick={close}>Cancel</button>
-              <button className="primary">{busy ? "Saving…" : "Save application"}</button>
+              <button className="primary disabled:opacity-50" disabled={!demo && choices === undefined}>{busy ? "Saving…" : "Save application"}</button>
             </div>
           </div>
         </fieldset>

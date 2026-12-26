@@ -75,7 +75,7 @@ export async function readApplication(id: string, includeHistory: boolean): Prom
   const { client, user } = await requireAccountContext();
   if (await hasRecovery(user)) redirect("/reset-password");
   const { data, error } = await client.from("applications")
-    .select(`${summaryColumns}, recruiters(id, name, email), description, notes, salary_min_usd, salary_max_usd, posting_url,
+    .select(`${summaryColumns}, recruiters(id, name, email), resumes(id, name, version), description, notes, salary_min_usd, salary_max_usd, posting_url,
       tasks(title, due_on, completed_at), interviews(round_name, scheduled_on, outcome, scheduled_at)`)
     .eq("interviews.round_name", applicationRound).eq("interviews.outcome", "scheduled").is("interviews.scheduled_at", null)
     .match({ user_id: user.id, id }).single();
@@ -91,6 +91,7 @@ export async function readApplication(id: string, includeHistory: boolean): Prom
   const interview = data.interviews[0];
   return {
     ...summary(data),
+    linkedResume: data.resumes ?? undefined,
     contact: data.recruiters ? { id: data.recruiters.id, name: data.recruiters.name, email: data.recruiters.email ?? "" } : undefined,
     description: data.description ?? "", notes: data.notes ?? "",
     url: data.posting_url ?? "", salaryMin: String(data.salary_min_usd ?? ""),

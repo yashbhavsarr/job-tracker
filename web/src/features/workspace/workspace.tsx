@@ -14,8 +14,8 @@ const control = "grid size-10 place-items-center rounded-xl text-muted hover:bg-
 function workspaceLinks(authenticated: boolean) {
   return navigation.map(item => ({
     ...item,
-    href: authenticated ? item.href.replace("/demo", "/dashboard") : item.href,
-    disabled: authenticated && !["Overview", "Applications", "Pipeline", "Recruiters", "Interviews", "Calendar", "Analytics", "Settings"].includes(item.label),
+    href: authenticated ? item.href === "/demo/resume" ? "/dashboard/resumes" : item.href.replace("/demo", "/dashboard") : item.href,
+    disabled: authenticated && !["Overview", "Applications", "Pipeline", "Recruiters", "Interviews", "Calendar", "Analytics", "Résumé", "Settings"].includes(item.label),
   }));
 }
 
