@@ -59,7 +59,9 @@ test.describe("Phase 7", () => {
 
   async function edit(page: Page, role: string) {
     await page.getByRole("searchbox", { name: "Search by company or role" }).fill(role);
-    await page.getByRole("row").filter({ hasText: role }).getByRole("button", { name: "Edit" }).click();
+    const row = page.getByRole("row").filter({ hasText: role });
+    await row.getByRole("button", { name: /^Actions for / }).click();
+    await row.getByRole("button", { name: "Edit", exact: true }).click();
     await expect(selector(page)).toBeEnabled();
   }
 

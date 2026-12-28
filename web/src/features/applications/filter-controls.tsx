@@ -12,12 +12,12 @@ type Props = {
 };
 
 export function FilterFields({ filters, locations, demo, apply }: Props) {
-  function dropdown(key: "status" | "location" | "mode" | "source", label: string, options: readonly string[]) {
+  function dropdown(key: "status" | "location" | "mode" | "source" | "currency", label: string, options: readonly string[]) {
     const value = filters[key];
     return (
       <select className="field" aria-label={label} value={value}
         onChange={event => apply({ ...filters, [key]: event.target.value })}>
-        <option value="">All {label.toLowerCase()}{key === "status" ? "es" : "s"}</option>
+        <option value="">All {key === "currency" ? "currencies" : key === "status" ? "statuses" : label.toLowerCase() + "s"}</option>
         {value && !options.includes(value) && <option>{value}</option>}
         {options.map(option => <option key={option}>{option}</option>)}
       </select>
@@ -31,12 +31,13 @@ export function FilterFields({ filters, locations, demo, apply }: Props) {
       {dropdown("mode", "Work mode", modes)}
       {!demo && dropdown("source", "Source", [...sources, "Unknown"])}
       {!demo && (
-        <div className="grid grid-cols-1 gap-3 text-sm sm:grid-cols-2 lg:col-span-full lg:mt-0 xl:grid-cols-4">
-          <label>Applied from
+        <div className="contents">
+          {dropdown("currency", "Currency", ["INR", "USD"])}
+          <label className="text-xs text-muted">Applied from
             <input type="date" className="field" value={filters.from} max={filters.to || undefined}
               onChange={event => apply({ ...filters, from: event.target.value })} />
           </label>
-          <label>Applied through
+          <label className="text-xs text-muted">Applied through
             <input type="date" className="field" value={filters.to} min={filters.from || undefined}
               onChange={event => apply({ ...filters, to: event.target.value })} />
           </label>
@@ -48,7 +49,7 @@ export function FilterFields({ filters, locations, demo, apply }: Props) {
 
 export function MobileFilters({ filters, locations, demo, apply }: Props) {
   const [draft, setDraft] = useState<Filters | null>(null);
-  const count = [filters.status, filters.location, filters.mode, filters.source, filters.from, filters.to].filter(Boolean).length;
+  const count = [filters.status, filters.location, filters.mode, filters.source, filters.currency, filters.from, filters.to].filter(Boolean).length;
 
   function finish(values: Filters) {
     apply(values);

@@ -45,17 +45,17 @@ async function DashboardContent({ searchParams }: DashboardProps) {
         <Link className="primary mb-4" href="/dashboard/applications?add=1">Add application</Link>
       </div>
       <ApplicationCounts metrics={metrics} />
-      <Link className="my-5 inline-block text-sm font-medium text-brand underline" href="/dashboard/applications">
+      <Link className="my-2 inline-block text-sm font-medium text-brand underline" href="/dashboard/applications">
         Manage applications
       </Link>
-      <div className="grid gap-5 lg:grid-cols-2">
+      <div className="grid gap-4 lg:grid-cols-2">
         <RecentApplications recent={recent} />
         <Suspense fallback={<Skeleton className="h-24" />}>
           <Activity dates={submitted.map(item => item.date)} goal={account.goal ?? null} />
         </Suspense>
+        <UpcomingTasks tasks={tasks} interviews={schedules} />
+        <UpcomingInterviews interviews={schedules} positions={records.map(({ id, role, company }) => ({ id, role, company }))} />
       </div>
-      <UpcomingTasks tasks={tasks} interviews={schedules} />
-      <UpcomingInterviews interviews={schedules} positions={records.map(({ id, role, company }) => ({ id, role, company }))} />
     </div>
   );
 }

@@ -21,6 +21,7 @@ export type ApplicationFields = {
   date: string;
   description: string;
   url: string;
+  currency?: "INR" | "USD";
   salaryMin: string;
   salaryMax: string;
   notes: string;
@@ -28,7 +29,7 @@ export type ApplicationFields = {
   interviewDate: string;
 };
 
-export type ApplicationSummary = Pick<ApplicationFields, "company" | "role" | "source" | "location" | "mode" | "status" | "date"> & {
+export type ApplicationSummary = Pick<ApplicationFields, "company" | "role" | "currency" | "source" | "location" | "mode" | "status" | "date"> & {
   id: string;
   submittedOn?: string | null;
   updatedAt?: string;

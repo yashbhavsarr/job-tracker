@@ -1,3 +1,5 @@
+import { Ellipsis, Pencil, Trash2 } from "lucide-react";
+import { readableDay } from "./salary";
 import Link from "next/link";
 import { useEffect, useMemo } from "react";
 import { PageHeader, Panel } from "@/components/workspace";
@@ -43,7 +45,7 @@ export function ApplicationList({ records, busy, demo, move, open, add, company 
       </div>
       {company && <Link className="mb-4 block text-brand underline wrap-anywhere" href="/dashboard/applications">{company} · Show all companies</Link>}
       <Panel>
-        <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-3 lg:grid-cols-2 xl:grid-cols-4">
+        <div className="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-2 border-b border-line pb-3 text-sm lg:grid-cols-3 xl:grid-cols-4">
           <Search query={filters.query} change={query => apply({ ...filters, query })} />
           <MobileFilters {...filterProps} />
           <div className="hidden lg:contents"><FilterFields {...filterProps} /></div>
@@ -61,12 +63,12 @@ export function ApplicationList({ records, busy, demo, move, open, add, company 
             <span aria-hidden>{descending ? "↓" : "↑"}</span>
           </button>
         </div>
-        <div className="my-4 flex items-center justify-between text-sm">
+        <div className="my-2 flex items-center justify-between text-xs font-medium text-muted">
           <span role="status">{count} of {records.length} applications</span>
           <button className="hidden text-brand underline lg:block" onClick={() => apply(defaults)}>Clear filters</button>
         </div>
         {count === 0 ? (
-          <p className="py-12 text-center text-muted">
+          <p className="my-2 rounded-lg border border-dashed border-line bg-paper p-7 text-center text-sm text-muted">
             {records.length ? "No matching applications. Try clearing filters."
               : demo ? "No applications yet. Add a sample role to get started."
               : "No applications yet. Add your first role to get started."}
@@ -79,7 +81,7 @@ export function ApplicationList({ records, busy, demo, move, open, add, company 
                   <h2 className="font-semibold">{item.role}</h2>
                   <p className="text-brand">{item.company}</p>
                   <p className="mt-1 text-muted">{item.location || "—"} · {item.mode}</p>
-                  <p className="mb-3 text-muted">{item.status === "Saved" ? "Saved" : "Applied"} · {item.date}</p>
+                  <p className="mb-3 text-muted">{item.status === "Saved" ? "Saved" : "Applied"} · {readableDay(item.date)}</p>
                   <StatusSelect item={item} disabled={busy} move={move} />
                   <div className="mt-2 flex flex-wrap justify-between gap-1 text-brand">
                     {(["detail", "edit", "delete"] as const).map(action => {
@@ -96,7 +98,10 @@ export function ApplicationList({ records, busy, demo, move, open, add, company 
               ))}
             </div>
             <div role="region" aria-label="Applications table" tabIndex={0} className="hidden overflow-x-auto lg:block">
-              <table className="w-full min-w-[760px] text-left text-sm">
+              <table className="w-full table-fixed text-left text-sm">
+                <colgroup>
+                  <col /><col /><col className="w-30" /><col /><col className="w-38" /><col className="w-16" />
+                </colgroup>
                 <thead className="bg-paper">
                   <tr>
                     {(Object.keys(columns) as Column[]).map(key => (
@@ -114,11 +119,11 @@ export function ApplicationList({ records, busy, demo, move, open, add, company 
                 <tbody className="divide-y divide-line">
                   {items.map(item => (
                     <tr key={item.id}>
-                      <td className="max-w-40 px-2 py-4 wrap-anywhere">
+                      <td className="max-w-40 px-2 py-3 wrap-anywhere">
                         <button className="text-left font-semibold text-brand hover:underline" disabled={busy} onClick={() => open(item, "detail")}>{item.company}</button>
                       </td>
                       <td className="max-w-48 px-2 wrap-anywhere">{item.role}</td>
-                      <td className="px-2 whitespace-nowrap">{item.date}</td>
+                      <td className="px-2 whitespace-nowrap">{readableDay(item.date)}</td>
                       <td className="max-w-40 px-2 wrap-anywhere">{item.location || "—"}<p className="text-xs text-muted">{item.mode}</p></td>
                       <td className="px-2">
                         <div className="flex items-center gap-2">
@@ -126,9 +131,28 @@ export function ApplicationList({ records, busy, demo, move, open, add, company 
                           <StatusSelect item={item} disabled={busy} move={move} />
                         </div>
                       </td>
-                      <td className="whitespace-nowrap">
-                        <button className="p-2 hover:underline" disabled={busy} onClick={() => open(item, "edit")}>Edit</button>
-                        <button className="p-2 hover:underline" disabled={busy} onClick={() => open(item, "delete")}>Delete</button>
+                      <td>
+                        <button aria-label={"Actions for " + item.role + " at " + item.company} disabled={busy}
+                          className="grid size-10 place-items-center rounded-lg hover:bg-panel"
+                          popoverTarget={"actions-" + item.id} onClick={event => {
+                            const menu = document.getElementById("actions-" + item.id);
+                            if (!menu) return;
+                            const rect = event.currentTarget.getBoundingClientRect();
+                            menu.style.left = Math.max(4, rect.right - 144) + "px";
+                            menu.style.top = (rect.bottom + 110 < innerHeight ? rect.bottom : rect.top - 104) + "px";
+                          }}><Ellipsis size={19} /></button>
+                        <div id={"actions-" + item.id} popover="auto"
+                          className="fixed m-0 w-36 rounded-xl border border-line bg-panel p-1 text-ink shadow-lg">
+                          {(["edit", "delete"] as const).map(action => (
+                            <button key={action} disabled={busy} className="flex h-11 w-full items-center gap-2 rounded-lg px-3 hover:bg-paper"
+                              onClick={event => {
+                                event.currentTarget.closest<HTMLElement>("[popover]")?.hidePopover();
+                                open(item, action);
+                              }}>
+                              {action === "edit" ? <><Pencil size={15} />Edit</> : <><Trash2 size={15} />Delete</>}
+                            </button>
+                          ))}
+                        </div>
                       </td>
                     </tr>
                   ))}

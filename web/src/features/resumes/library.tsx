@@ -157,8 +157,8 @@ export function Library({ records, used }: { records: Resume[]; used: number | n
           {visible.map(item => {
             const url = "/dashboard/resumes/file?id=" + item.id;
             return (
-              <article key={item.id} className="min-w-0 rounded-xl border border-line p-4 text-sm wrap-anywhere">
-                <h2 className="text-base font-semibold">{item.name} · v{item.version}{item.isDefault && <span className="ml-2 text-sm text-brand">Default</span>}</h2>
+              <article key={item.id} className="min-w-0 rounded-xl border border-line p-3 shadow-xs text-sm wrap-anywhere">
+                <h2 className="border-b border-line pb-2 text-base font-semibold">{item.name} · v{item.version}{item.isDefault && <span className="ml-2 rounded-full bg-brand px-2 py-1 text-xs text-panel">Default</span>}</h2>
                 <p className="mt-1 text-muted">{item.bytes === null ? "Size unknown" : formatSize(item.bytes)} · {item.uploadedAt.slice(0, 10)}</p>
                 <p className="text-muted">{item.applications.length} linked applications</p>
                 {item.deleting && <p role="status">Deletion incomplete. Retry to finish removing this file.</p>}

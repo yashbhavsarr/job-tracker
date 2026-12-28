@@ -1,4 +1,5 @@
-﻿import { useSyncExternalStore } from "react";
+﻿import { readableDay, salaryRange } from "./salary";
+import { useSyncExternalStore } from "react";
 import { ApplicationTasks } from "../tasks/application-tasks";
 import { Dialog } from "@/components/dialog";
 import { compareSchedule, formatOf, scheduleLabel } from "../interviews/model";
@@ -10,11 +11,11 @@ export function Details({ item, close, edit, remove, demo, schedule, refresh, du
   duplicate: () => void; demo: boolean; refresh: () => void; schedule: () => void; item: Application; close: () => void; edit: () => void; remove: () => void;
 }) {
   const hydrated = useSyncExternalStore(subscribe, () => true, () => false);
-  const salary = [item.salaryMin, item.salaryMax].filter(Boolean).map(value => "$" + Number(value).toLocaleString("en-US")).join(" – ");
+  const salary = salaryRange(item.salaryMin, item.salaryMax, item.currency);
   const fields = [
     ["Company", item.company], ["Status", item.status], ["Location", item.location],
     ...(!demo ? [["Source", item.source || "Unknown"]] : []),
-    ["Work mode", item.mode], ["Salary (USD)", salary], [item.status === "Saved" ? "Saved" : "Applied", item.date],
+    ["Work mode", item.mode], ["Salary (" + (item.currency ?? "INR") + ")", salary || "—"], [item.status === "Saved" ? "Saved" : "Applied", readableDay(item.date)],
     ...(demo ? [] : [["Recruiter", item.contact ? [item.contact.name, item.contact.email].filter(Boolean).join(" · ") : "—"]]),
     ["Follow-up", item.followUp], ...(demo ? [["Interview", item.interviewDate]] : []),
     ["Job description", item.description], ["Notes", item.notes],
@@ -29,7 +30,7 @@ export function Details({ item, close, edit, remove, demo, schedule, refresh, du
           </div>
         ))}
       </dl>
-      {item.url && <a className="mt-4 block wrap-anywhere text-brand underline" href={item.url} target="_blank" rel="noopener noreferrer">{item.url}</a>}
+      {item.url && /^https?:\/\/[^/@\s]+(?:[/?#]|$)/i.test(item.url) && <a className="mt-4 block wrap-anywhere text-brand underline" href={item.url} target="_blank" rel="noopener noreferrer">{item.url}</a>}
       {!demo && item.linkedResume && (
         <section className="mt-5 text-sm wrap-anywhere">
           <h3 className="font-semibold">Linked résumé</h3>

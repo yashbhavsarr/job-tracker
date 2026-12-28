@@ -145,3 +145,9 @@ folders only when multiple consumers need it. Use kebab-case for feature directo
 PascalCase for React components, and camelCase for functions. Follow App Router
 filenames such as `page.tsx` and `layout.tsx`. Each shared folder has a short guide
 to its boundaries.
+
+### Phase 10 · Salary expectations
+
+Apply `supabase/migrations/20261228090000_inr_expectations.sql` after the productivity migration and before deploying the web client. Verify migration history and refresh the PostgREST schema cache if the new RPC is missing. The invoker RPC uses the existing authenticated owner policies and atomic application save. Existing USD columns and RPCs remain available. No exchange rate or annual period is assumed. Replace a legacy range explicitly in the editor. CSV and JSON exports use separate currency columns.
+
+Before release, verify two isolated accounts on staging, including legacy salary edits, INR template and application saves, export isolation, recovery redirects and private signed PDF access. Review unregistered Storage objects manually against active uploads and registered paths. No automatic orphan deletion is scheduled.

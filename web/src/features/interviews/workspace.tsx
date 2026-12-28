@@ -64,7 +64,7 @@ export function InterviewWorkspace({ positions, interviews }: { positions: Posit
               {visible.map(item => {
                 const position = byId.get(item.applicationId);
                 return (
-                  <article key={item.id} className="grid grid-cols-1 gap-3 py-4 text-sm wrap-anywhere sm:grid-cols-2 xl:grid-cols-4">
+                  <article key={item.id} className="grid grid-cols-1 items-center gap-3 px-2 py-3 text-sm wrap-anywhere sm:grid-cols-2 xl:grid-cols-4">
                     <div>
                       <h2 className="font-semibold">{position?.role}</h2>
                       <p className="text-muted">{position?.company}</p>
@@ -74,7 +74,7 @@ export function InterviewWorkspace({ positions, interviews }: { positions: Posit
                       <p className="text-muted">{formatOf(item)}</p>
                     </div>
                     <div>
-                      <time dateTime={item.at ?? item.date ?? undefined}>{scheduleLabel(item)}</time>
+                      <time className="block rounded-lg bg-paper px-2 py-1 font-semibold text-brand" dateTime={item.at ?? item.date ?? undefined}>{scheduleLabel(item)}</time>
                       <p className="text-muted">{period(item, now)} · {item.outcome}</p>
                     </div>
                     <div className="flex flex-wrap items-center gap-3 text-brand">

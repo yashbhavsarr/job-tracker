@@ -137,9 +137,9 @@ export function RecruiterDirectory({ records: serverRecords, companies }: { reco
         {!count && <p className="py-10 text-center text-muted">
           {records.length ? "No matching recruiters. Try another search or company." : "Add your first recruiter to start linking applications."}
         </p>}
-        <div className="grid gap-3">
+        <div className="grid divide-y divide-line">
           {items.map(item => (
-            <article key={item.id} className="grid min-w-0 grid-cols-1 gap-3 rounded-xl border border-line p-4 text-sm wrap-anywhere sm:grid-cols-2 xl:grid-cols-4">
+            <article key={item.id} className="grid min-w-0 grid-cols-1 gap-3 items-center px-2 py-3 text-sm wrap-anywhere sm:grid-cols-2 xl:grid-cols-4">
               <div>
                 <button className="text-left font-semibold text-brand hover:underline" disabled={busy}
                   onClick={() => open(item, "view")}>{item.name}</button>
@@ -147,7 +147,7 @@ export function RecruiterDirectory({ records: serverRecords, companies }: { reco
                 <p>{item.company}</p>
               </div>
               <ContactLinks item={item} />
-              <p className="text-muted">{item.applications.length} linked applications</p>
+              <p className="w-fit rounded-lg bg-paper px-2 py-1 text-xs font-medium">{item.applications.length} linked applications</p>
               <div className="flex flex-wrap items-center gap-4 text-brand">
                 {(["view", "edit", "delete"] as const).map(action => (
                   <button key={action} className="min-h-11 capitalize underline" disabled={busy}

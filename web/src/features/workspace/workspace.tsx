@@ -36,7 +36,7 @@ function Navigation({ authenticated, collapsed = false, onNavigate }: {
     <nav aria-label="Workspace" className="space-y-1 px-3 py-4">
       {workspaceLinks(authenticated).map(({ label, href, icon: Icon, disabled }) => disabled ? (
         <span key={href} aria-disabled="true" title={label + " · Coming soon"}
-          className="flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm text-muted opacity-60">
+          className="flex min-h-10 items-center gap-3 rounded-lg px-3 text-sm text-muted opacity-60">
           <Icon size={20} className="shrink-0" />
           <span className={collapsed ? "sr-only" : ""}>{label}</span>
           <span className={collapsed ? "sr-only" : "ml-auto text-xs"}>Soon</span>
@@ -48,7 +48,7 @@ function Navigation({ authenticated, collapsed = false, onNavigate }: {
           onClick={onNavigate}
           aria-current={path === href ? "page" : undefined}
           title={collapsed ? label : undefined}
-          className="flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm font-medium text-muted hover:bg-paper aria-[current=page]:bg-lime aria-[current=page]:text-[#173b31]"
+          className="flex min-h-10 items-center gap-3 rounded-lg px-3 text-sm font-medium text-muted hover:bg-paper aria-[current=page]:bg-brand aria-[current=page]:text-panel"
         >
           <Icon size={20} className="shrink-0" />
           <span className={collapsed ? "sr-only" : ""}>{label}</span>
@@ -99,9 +99,9 @@ export function Workspace({ children, accountMenu, notifications }: { children: 
   const Toggle = collapsed ? PanelLeftOpen : PanelLeftClose;
 
   return (
-    <div className="flex min-h-dvh">
-      <aside className={`sticky top-0 hidden h-dvh shrink-0 overflow-y-auto border-r border-line bg-panel md:block ${collapsed ? "w-[73px]" : "w-60"}`}>
-        <div className="flex h-[72px] items-center overflow-hidden border-b border-line px-[18px]">
+    <div className="workspace flex min-h-dvh">
+      <aside className={`sticky top-0 hidden h-dvh shrink-0 overflow-y-auto border-r border-line bg-panel md:block ${collapsed ? "w-[73px]" : "w-55"}`}>
+        <div className="flex h-16 items-center overflow-hidden border-b border-line px-[18px]">
           <Brand href="/" compact={collapsed} />
         </div>
         <Navigation authenticated={authenticated} collapsed={collapsed} />
@@ -110,7 +110,7 @@ export function Workspace({ children, accountMenu, notifications }: { children: 
         if (event.target === drawer.current) close();
       }} className="m-0 h-dvh max-h-none w-72 max-w-[90vw] bg-panel text-ink backdrop:bg-black/40">
         <div className="min-h-full">
-          <div className="flex h-[72px] items-center justify-between border-b border-line px-4">
+          <div className="flex h-16 items-center justify-between border-b border-line px-4">
             <Brand href="/" />
             <button className={control} aria-label="Close navigation" onClick={close}><X size={20} /></button>
           </div>
@@ -118,7 +118,7 @@ export function Workspace({ children, accountMenu, notifications }: { children: 
         </div>
       </dialog>
       <div className="min-w-0 flex-1">
-        <header className="flex h-[72px] items-center gap-2 border-b border-line bg-panel px-3 sm:px-6">
+        <header className="flex h-16 items-center gap-2 border-b border-line bg-panel px-3 sm:px-6">
           <button className={control + " md:hidden"} aria-label="Open navigation" onClick={() => drawer.current?.showModal()}>
             <Menu size={20} />
           </button>
@@ -133,7 +133,7 @@ export function Workspace({ children, accountMenu, notifications }: { children: 
             {accountMenu ?? <ProfileMenu />}
           </div>
         </header>
-        <main className="mx-auto max-w-7xl p-4 sm:p-7 lg:p-9">
+        <main className="mx-auto max-w-7xl p-3 sm:p-5 xl:p-7">
           <ApplicationFiltersProvider>{children}</ApplicationFiltersProvider>
         </main>
       </div>

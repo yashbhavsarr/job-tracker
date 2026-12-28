@@ -36,7 +36,7 @@ export function sampleApplications(today: string): Application[] {
       description: "Work with the product team on the " + company + " workspace. Improve accessibility and simplify common workflows.",
       notes: "Review the product and prepare a short case study.",
       url: "https://example.com/jobs/" + index,
-      salaryMin: String(85000 + index * 1000), salaryMax: String(125000 + index * 1000),
+      currency: "INR", salaryMin: String(600000 + index * 25000), salaryMax: String(950000 + index * 25000),
       followUp: status === "Applied" ? shift(today, 3) : "",
       recruiter: { name: "Alex Morgan", company: { name: company, location }, email: "alex@example.com" },
       interviews: interviewDate ? [{ round: "Team interview", date: interviewDate }] : [],

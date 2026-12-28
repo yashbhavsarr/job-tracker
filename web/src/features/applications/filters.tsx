@@ -4,7 +4,7 @@ import { createContext, useContext, useState, type ReactNode } from "react";
 
 export const columns = { company: "Company", role: "Role", date: "Date", location: "Location", status: "Status" };
 export type Column = keyof typeof columns;
-export const defaults = { query: "", status: "", location: "", mode: "", source: "", from: "", to: "" };
+export const defaults = { query: "", status: "", location: "", mode: "", source: "", currency: "", from: "", to: "" };
 
 function usePreferences() {
   const [filters, setFilters] = useState(defaults);

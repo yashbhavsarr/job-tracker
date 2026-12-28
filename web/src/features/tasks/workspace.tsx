@@ -94,8 +94,8 @@ export function TaskWorkspace({ tasks, positions }: { tasks: Task[]; positions: 
                   <p className="text-muted">{position ? position.company + " · " + position.role : "Standalone"}</p>
                 </div>
                 <div className={state === "Overdue" ? "border-l-4 border-red-500 pl-3" : ""}>
-                  <p>{dueLabel(item)} · <strong>{state}</strong></p>
-                  <p className="text-muted"><strong className={item.priority === "high" ? "capitalize text-ink underline decoration-red-500" : "capitalize"}>{item.priority} priority</strong> · {item.category}</p>
+                  <p><span className="font-medium tabular-nums">{dueLabel(item)}</span> · <strong>{state}</strong></p>
+                  <p className="text-muted"><strong className="priority" data-level={item.priority}>{item.priority} priority</strong> · {item.category}</p>
                 </div>
                 <div className="flex flex-wrap items-center gap-x-3 text-brand">
                   <button className="min-h-11 underline" disabled={actions.busy} onClick={() => actions.complete(item)}>

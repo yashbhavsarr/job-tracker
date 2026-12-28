@@ -14,7 +14,7 @@ export function Productivity({ data, compact = false }: { data: Score; compact?:
   return <Panel className={compact ? "" : "mt-5"}>
     <div className="flex flex-wrap items-center justify-between gap-2">
       <h2 className="text-lg font-semibold">Weekly productivity</h2>
-      <strong className="text-brand">{score}/100 activity score</strong>
+      <strong className="rounded-md bg-paper px-2 py-1 text-sm text-brand">{score}/100 activity score</strong>
     </div>
     <p className="my-2 text-sm">{current.applications}{goal ? " of " + goal : ""} applications · {current.days} active days · {current.tasks} tasks completed</p>
     {goal ? <progress className="goal" aria-label="Weekly application goal" value={current.applications} max={goal} />
@@ -43,7 +43,11 @@ function Breakdown({ title, rows }: { title: string; rows: Insights["company"] }
     {!rows.length && <p className="text-sm text-muted">No submissions.</p>}
     {rows.map(row => <div className="mt-3 border-t border-line pt-3 text-sm wrap-anywhere" key={row.name}>
       <p className="font-medium">{row.name} · {row.total} submitted</p>
-      <p className="text-muted">{row.responded} responses · {row.interviewed} interviews · {row.offers} offers · {row.rejected} rejections</p>
+      <dl className="my-2 grid grid-cols-2 gap-2 rounded-lg bg-paper p-2 sm:grid-cols-4">
+        {Object.entries({ Responses: row.responded, Interviews: row.interviewed, Offers: row.offers, Rejections: row.rejected }).map(([label, count]) =>
+          <div key={label}><dt className="text-xs text-muted">{label}</dt><dd className="font-semibold">{count}</dd></div>)}
+      </dl>
+      {row.total >= 5 && row.responseRate !== null && <progress className="goal" max={100} value={row.responseRate} aria-label={row.name + " response rate"} />}
       {row.total >= 5 ? <p>{percent(row.responseRate)} response · {percent(row.conversionRate)} interview to offer</p>
         : <p className="text-muted">Fewer than five submissions. Rates withheld.</p>}
     </div>)}
@@ -66,7 +70,17 @@ export function Advanced({ data, metrics, comparison }: {
       <h2 className="font-semibold">Previous period</h2>
       {prior ? <div className="text-sm">
         <p className="text-muted">{prior.start} to {prior.end} compared with the selected period. Recent submissions have had less time to progress.</p>
-        <p className="mt-2">Applications {prior.total} → {metrics.total} · Responses {percent(prior.responseRate)} → {percent(metrics.responseRate)} · Interviews {prior.interviewed} → {metrics.interviewed} · Offers {prior.offers} → {metrics.offers}</p>
+        <table className="mt-3 w-full text-right">
+          <thead><tr><th className="text-left">Metric</th><th>Previous</th><th>Selected</th></tr></thead>
+          <tbody className="divide-y divide-line">
+            {[
+              ["Applications", prior.total, metrics.total],
+              ["Response rate", percent(prior.responseRate), percent(metrics.responseRate)],
+              ["Interviews", prior.interviewed, metrics.interviewed],
+              ["Offers", prior.offers, metrics.offers],
+            ].map(([name, before, current]) => <tr key={name}><th scope="row" className="py-2 text-left">{name}</th><td>{before}</td><td className="font-semibold text-brand">{current}</td></tr>)}
+          </tbody>
+        </table>
       </div> : <p className="text-sm text-muted">At least five submissions in each period are needed for comparison.</p>}
     </Panel>}
     <Panel>

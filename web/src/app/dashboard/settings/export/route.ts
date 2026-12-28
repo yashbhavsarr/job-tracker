@@ -4,14 +4,14 @@ import { readPages } from "@/server/read-pages";
 import { csv, safeUrl, formats } from "@/features/account/export";
 
 const columns = {
-  applications: "id,company_id,recruiter_id,resume_id,role,location,source,work_mode,status,saved_on,applied_on,posting_url,description,notes,salary_min_usd,salary_max_usd,created_at,updated_at",
+  applications: "id,company_id,recruiter_id,resume_id,role,location,source,work_mode,status,saved_on,applied_on,posting_url,description,notes,salary_min_usd,salary_max_usd,salary_min_inr,salary_max_inr,created_at,updated_at",
   recruiters: "id,company_id,name,designation,email,phone,linkedin_url,notes,created_at,updated_at",
   interviews: "id,application_id,round_name,scheduled_on,scheduled_at,outcome,completed_at,meeting_url,location,notes,created_at,updated_at",
   tasks: "id,application_id,title,description,category,priority,due_on,due_at,completed_at,created_at,updated_at",
   resumes: "id,name,version,size_bytes,uploaded_at,is_default,created_at,updated_at",
   companies: "id,name,location,created_at,updated_at",
   application_status_history: "id,application_id,event_no,previous_status,new_status,changed_at",
-  application_templates: "id,name,company,role,location,work_mode,source,description,created_at,updated_at",
+  application_templates: "id,name,company,role,location,work_mode,source,description,salary_min_inr,salary_max_inr,created_at,updated_at",
   reminder_state: "occurrence_key,is_read,dismissed,snoozed_until",
   user_settings: "weekly_goal,reminder_categories,follow_up_days,stale_days,created_at,updated_at",
   profiles: "id,display_name,created_at,updated_at",

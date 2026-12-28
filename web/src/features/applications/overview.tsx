@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { BriefcaseBusiness, CalendarDays, CircleCheck, Layers } from "lucide-react";
 import { Panel } from "@/components/workspace";
 import type { ApplicationSummary } from "@/types/application";
+import { readableDay } from "./salary";
 import { colors } from "./status-colors";
 
 export function ApplicationCounts({ metrics }: {
@@ -14,13 +15,13 @@ export function ApplicationCounts({ metrics }: {
     { label: "Offers received", value: metrics.offers, icon: CircleCheck },
   ];
   return (
-    <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+    <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
       {cards.map(({ label, value, icon: Icon }) => (
-        <Panel key={label} className="flex flex-col justify-between gap-4">
-          <div className="flex flex-wrap items-center gap-2 text-sm font-medium text-muted">
-            <Icon size={18} className="text-brand" /> {label}
+        <Panel key={label} className="flex flex-col justify-between gap-1">
+          <div className="flex flex-wrap items-center gap-2 text-xs font-semibold text-muted">
+            <Icon size={30} className="metric-icon rounded-lg p-1.5" /> {label}
           </div>
-          <strong className="text-3xl font-semibold tracking-tight">{value}</strong>
+          <strong className="text-2xl font-semibold tracking-tight">{value}</strong>
         </Panel>
       ))}
     </div>
@@ -37,7 +38,7 @@ export function RecentApplications({ recent }: { recent: ApplicationSummary[] })
           <li key={item.id} className="flex flex-wrap items-center justify-between gap-2 py-3 text-sm">
             <div className="wrap-anywhere">
               <strong className="font-medium">{item.role}</strong>
-              <p className="text-xs text-muted">{item.company} · {item.date}</p>
+              <p className="text-xs text-muted">{item.company} · {readableDay(item.date)}</p>
             </div>
             <span className="flex items-center gap-2 rounded-full bg-paper px-3 py-1 text-xs">
               <span className={`size-2 rounded-full ${colors[item.status]}`} />{item.status}

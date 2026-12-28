@@ -156,7 +156,7 @@ function CalendarBoard({ month, positions, interviews, tasks, add, today, now }:
     if ("title" in item) {
       return (
         <button key={item.id} disabled={taskActions.busy} onClick={() => taskActions.view(item)}
-          className="block w-full min-w-0 rounded-lg border-l-4 border-amber-500 bg-paper p-2 text-left text-ink hover:underline">
+          className="block w-full min-w-0 rounded-md border-l-4 text-sm shadow-xs border-amber-500 bg-paper p-2 text-left text-ink hover:underline">
           <span className="block text-xs font-semibold">Task · {taskView(item, now)}</span>
           <span className={compact ? "block truncate text-xs" : "block text-sm wrap-anywhere"}>{item.title}</span>
           <span className="block text-xs text-muted">{dueLabel(item)}</span>
@@ -171,7 +171,7 @@ function CalendarBoard({ month, positions, interviews, tasks, add, today, now }:
     const time = localSchedule(item).time || "Date only";
     return (
       <button key={item.id} disabled={busy} onClick={() => open(item, "view")}
-        className={"block w-full min-w-0 rounded-lg border-l-4 bg-paper p-2 text-left hover:underline " + color}
+        className={"block w-full min-w-0 rounded-md border-l-4 text-sm shadow-xs bg-paper p-2 text-left hover:underline " + color}
         aria-label={[position?.company, item.round, time, status].join(", ")}>
         <span className="block text-xs font-semibold capitalize">{time} · {status}</span>
         <span className={compact ? "block truncate text-xs" : "block text-sm wrap-anywhere"}>{position?.company}</span>
@@ -185,7 +185,7 @@ function CalendarBoard({ month, positions, interviews, tasks, add, today, now }:
     return (
       <section key={day} className="min-w-0 space-y-2 border-t border-line py-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <button className="text-left text-sm font-semibold aria-pressed:text-brand aria-pressed:underline" aria-pressed={selected === day}
+          <button className="rounded-lg px-2 py-1 text-left text-sm font-semibold aria-pressed:bg-brand aria-pressed:text-panel" aria-pressed={selected === day}
             onClick={() => select(day)}>
             {dateLabel(day)}{day === today && " · Today"}
           </button>
@@ -268,7 +268,7 @@ function CalendarBoard({ month, positions, interviews, tasks, add, today, now }:
                 const items = days.get(day) ?? [];
                 const count = items.length;
                 return (
-                  <div key={day} className={"min-w-0 rounded-xl border p-1 md:min-h-28 " +
+                  <div key={day} className={"min-w-0 rounded-lg border p-1 md:min-h-24 " +
                     (selected === day ? "border-brand bg-paper" : "border-line")}>
                     <button aria-pressed={selected === day} aria-current={day === today ? "date" : undefined}
                       aria-label={dateLabel(day) + ", " + count + " events"}

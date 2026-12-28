@@ -4,8 +4,8 @@ import type { LucideIcon } from "lucide-react";
 
 export function PageHeader({ title, description }: { title: string; description: string }) {
   return (
-    <header className="mb-6">
-      <h1 className="text-3xl font-semibold tracking-tight">{title}</h1>
+    <header className="mb-4">
+      <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
       <p className="mt-1 text-sm text-muted">{description}</p>
     </header>
   );
@@ -13,7 +13,7 @@ export function PageHeader({ title, description }: { title: string; description:
 
 export function Panel({ children, className = "" }: { children: ReactNode; className?: string }) {
   return (
-    <section className={`rounded-card border border-line bg-panel p-5 ${className}`}>
+    <section className={`rounded-card border border-line bg-panel p-3 shadow-xs sm:p-4 ${className}`}>
       {children}
     </section>
   );
@@ -25,7 +25,7 @@ export function EmptyState({ icon: Icon, title, description }: {
   description: string;
 }) {
   return (
-    <Panel className="grid justify-items-center gap-4 py-16 text-center">
+    <Panel className="grid justify-items-center gap-3 py-10 text-center">
       <Icon className="text-brand" size={36} />
       <h2 className="text-xl font-semibold">{title}</h2>
       <p className="max-w-md text-muted">{description}</p>

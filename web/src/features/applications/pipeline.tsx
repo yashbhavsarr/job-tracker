@@ -1,5 +1,6 @@
 "use client";
 
+import { colors } from "./status-colors";
 import { useEffect, useRef, useState } from "react";
 import {
   DndContext, pointerWithin, PointerSensor, useSensor, useSensors,
@@ -23,7 +24,7 @@ type CardProps = Omit<PipelineProps, "records"> & { item: ApplicationSummary };
 function Card({ item, move, open, busy }: CardProps) {
   const { attributes, listeners, setNodeRef, isDragging } = useDraggable({ id: item.id, disabled: busy });
   return (
-    <article ref={setNodeRef} className={`rounded-xl border border-line bg-panel p-3 ${isDragging ? "opacity-40" : ""}`}>
+    <article ref={setNodeRef} className={`rounded-xl border border-line bg-panel p-3 shadow-xs ${isDragging ? "opacity-40" : ""}`}>
       <div className="flex items-start justify-between gap-2">
         <div className="wrap-anywhere">
           <h3 className="font-semibold">{item.role}</h3>
@@ -36,7 +37,7 @@ function Card({ item, move, open, busy }: CardProps) {
       </div>
       <div className="mt-3"><StatusSelect id={"status-" + item.id} item={item} move={move} disabled={busy} /></div>
       {open && (
-        <div className="mt-3 flex gap-4 text-sm font-medium text-brand">
+        <div className="mt-2 flex gap-2 border-t border-line pt-1 text-sm font-medium text-brand">
           <button disabled={busy} className="min-h-11 px-2 underline sm:min-h-0 sm:px-0" aria-label={"View " + item.role + " at " + item.company}
             onClick={() => open(item, "detail")}>View</button>
           <button disabled={busy} className="min-h-11 px-2 underline sm:min-h-0 sm:px-0" aria-label={"Edit " + item.role + " at " + item.company}
@@ -51,7 +52,7 @@ function Column({ status, records, ...actions }: PipelineProps & { status: Statu
   const { setNodeRef, isOver } = useDroppable({ id: status });
   return (
     <section ref={setNodeRef} className={`min-h-80 w-full min-w-0 shrink-0 snap-start sm:w-64 space-y-3 rounded-card border p-3 ${isOver ? "border-brand bg-line" : "border-line"}`}>
-      <h2 className="flex justify-between font-semibold">{status}<span className="text-muted">{records.length}</span></h2>
+      <h2 className="flex items-center gap-2 text-sm font-semibold"><span className={"size-2.5 rounded-full " + colors[status]} />{status}<span className="ml-auto rounded-md bg-panel px-2 py-1 text-xs text-muted">{records.length}</span></h2>
       {records.map(item => <Card key={item.id} item={item} {...actions} />)}
       {!records.length && <p className="py-8 text-center text-sm text-muted">No cards</p>}
     </section>

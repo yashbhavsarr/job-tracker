@@ -136,9 +136,9 @@ export function ApplicationManager({ records, today, load, mutate, demo = false,
       )}
       {dialog?.action === "detail" && <Details item={dialog.item} close={close} demo={demo}
         duplicate={() => {
-          const { company, role, location, mode, source, description, salaryMin, salaryMax, url } = dialog.item;
+          const { company, role, location, mode, currency, source, description, salaryMin, salaryMax, url } = dialog.item;
           setDialog({ action: "add", draft: {
-            company, role, location, mode, source, description, salaryMin, salaryMax, url,
+            company, role, location, mode, currency, source, description, salaryMin, salaryMax, url,
             status: "Saved", date: today, notes: "", followUp: "", interviewDate: "",
           } });
         }}

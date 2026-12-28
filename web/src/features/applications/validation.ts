@@ -18,7 +18,12 @@ export const applicationFields = z.strictObject({
   date,
   description: text,
   notes: text,
-  url: z.union([z.literal(""), z.url({ protocol: /^https?$/ }).max(2048).regex(/^https?:\/\/[^\s]+$/i)]),
+  url: z.union([z.literal(""), z.url({ protocol: /^https?$/ }).max(2048).regex(/^https?:\/\/[^\s]+$/i)
+    .refine(value => {
+      const parsed = URL.parse(value);
+      return parsed && !parsed.username && !parsed.password;
+    })]),
+  currency: z.enum(["INR", "USD"]).optional(),
   salaryMin: salary,
   salaryMax: salary,
   followUp: optionalDate,

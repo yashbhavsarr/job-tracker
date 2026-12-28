@@ -104,7 +104,7 @@ export function NotificationList({ data, close }: { data: Notifications; close?:
             </h2>}
             <article className="border-b border-line py-3 text-sm">
               <div className="flex items-start gap-2">
-                <Icon size={19} className="mt-0.5 shrink-0 text-brand" aria-hidden />
+                <Icon size={34} className="metric-icon mt-0.5 shrink-0 rounded-lg p-2" aria-hidden />
                 <div>
                   <Link className="font-semibold text-brand underline" href={item.href} onClick={close}>{labels[item.category]}</Link>
                   {!item.read && <span className="ml-2 rounded-full bg-lime px-2 text-xs text-[#173b31]">Unread</span>}

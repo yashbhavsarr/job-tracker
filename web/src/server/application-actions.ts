@@ -33,8 +33,8 @@ async function writeChange(client: SessionClient, userId: string, change: Applic
       p_change_recruiter: change.recruiterId !== undefined, p_recruiter_id: change.recruiterId ?? undefined,
       p_resume_id: change.resumeId ?? undefined,
     };
-    const { error } = fields.source !== undefined
-      ? await client.rpc("save_application_with_source", {
+    const { error } = fields.source !== undefined || fields.currency === "INR"
+      ? await client.rpc(fields.currency === "INR" ? "save_application_inr" : "save_application_with_source", {
         ...args, ...links, p_source: fields.source || undefined, p_change_resume: change.resumeId !== undefined,
       })
       : change.resumeId !== undefined

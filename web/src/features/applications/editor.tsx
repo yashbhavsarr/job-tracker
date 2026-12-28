@@ -6,7 +6,7 @@ import { ResumeSelector } from "../resumes/selector";
 import { initialResume, resumeChange, type ResumeChoice } from "../resumes/model";
 import { RecruiterSelector } from "../recruiters/selector";
 import { blankApplication } from "./fields";
-
+import { salaryRange } from "./salary";
 import { Templates } from "./templates";
 
 export function Editor({ item, draft, close, today, save, busy, failure, demo }: {
@@ -14,7 +14,7 @@ export function Editor({ item, draft, close, today, save, busy, failure, demo }:
   save: (fields: ApplicationFields, recruiterId?: string | null, resumeId?: string | null) => void;
 }) {
   const [data, setData] = useState<ApplicationFields>(() => {
-    if (draft) return draft;
+    if (draft) return { ...draft, currency: draft.currency ?? "INR" };
     const fields = blankApplication(today);
     if (!demo) fields.source = item?.source ?? "";
     if (item) {
@@ -22,6 +22,7 @@ export function Editor({ item, draft, close, today, save, busy, failure, demo }:
         Object.assign(fields, { [key]: item[key] });
       }
     }
+    fields.currency = item?.currency ?? "INR";
     return fields;
   });
   const [recruiter, setRecruiter] = useState(item?.contact?.id ?? "");
@@ -64,7 +65,7 @@ export function Editor({ item, draft, close, today, save, busy, failure, demo }:
     return (
       <label>{label}
         <input className="field" type={type} required={required} maxLength={key === "url" ? 2048 : 120}
-          min={type === "number" ? 0 : undefined} max={key === "date" ? today : undefined} step={type === "number" && !demo ? "0.01" : undefined}
+          min={type === "number" ? 0 : undefined} max={key === "date" ? today : undefined} step={type === "number" ? "0.01" : undefined}
           value={data[key]} onChange={event => change(key, event.target.value)} />
       </label>
     );
@@ -72,7 +73,7 @@ export function Editor({ item, draft, close, today, save, busy, failure, demo }:
 
   return (
     <Dialog title={item ? "Edit application" : "Add application"} close={close}>
-      {!demo && !item && <div className="mb-4 text-sm"><Templates apply={fields => setData(current => ({ ...current, ...fields }))} /></div>}
+      {!demo && !item && <div className="mb-4 text-sm"><Templates apply={fields => setData(current => ({ ...current, ...fields, currency: "INR" }))} /></div>}
       <form onSubmit={submit}>
         <fieldset disabled={busy} className="grid min-w-0 grid-cols-1 gap-4 text-sm sm:grid-cols-2">
           {input("company", "Company *", "text", true)}
@@ -97,8 +98,19 @@ export function Editor({ item, draft, close, today, save, busy, failure, demo }:
             </select>
           </label>
           {input("date", data.status === "Saved" ? "Saved date *" : "Application date *", "date", true)}
-          {input("salaryMin", "Minimum salary (USD)", "number")}
-          {input("salaryMax", "Maximum salary (USD)", "number")}
+          {data.currency === "USD" ? (
+            <div className="rounded-xl bg-paper p-3 sm:col-span-2">
+              <p>Legacy salary (USD) · {salaryRange(data.salaryMin, data.salaryMax, "USD")}</p>
+              <button type="button" className="secondary mt-2" onClick={() =>
+                setData({ ...data, currency: "INR", salaryMin: "", salaryMax: "" })}>Replace with INR</button>
+            </div>
+          ) : <>
+            {input("salaryMin", "Minimum salary (₹)", "number")}
+            {input("salaryMax", "Maximum salary (₹)", "number")}
+            {(data.salaryMin || data.salaryMax) && <output className="font-medium text-brand sm:col-span-2">
+              {salaryRange(data.salaryMin, data.salaryMax)}
+            </output>}
+          </>}
           {input("followUp", "Follow-up date", "date")}
           {input("interviewDate", demo ? "Interview date" : "Application interview date", "date")}
           <div className="sm:col-span-2">{input("url", "Posting URL", "url")}</div>

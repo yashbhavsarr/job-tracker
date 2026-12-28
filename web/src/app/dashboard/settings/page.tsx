@@ -20,10 +20,10 @@ async function SettingsContent() {
   return (
     <>
       <PageHeader title="Settings" description="Your personal account and preferences" />
-      <div className="grid gap-5 md:grid-cols-2">
+      <div className="grid items-start gap-4 lg:grid-cols-2">
         <Panel className="wrap-anywhere">
           <h2 className="text-lg font-semibold">Profile</h2>
-          <dl className="my-4 text-sm">
+          <dl className="my-4 rounded-lg bg-paper p-3 text-sm">
             <dt className="text-muted">Verified email</dt>
             <dd>{email}</dd>
             {provider && <><dt className="mt-3 text-muted">Account provider</dt><dd>{provider}</dd></>}

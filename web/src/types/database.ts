@@ -68,6 +68,8 @@ export type Database = {
           location: string
           name: string
           role: string
+          salary_max_inr: number | null
+          salary_min_inr: number | null
           source: string | null
           updated_at: string
           user_id: string
@@ -82,6 +84,8 @@ export type Database = {
           location: string
           name: string
           role: string
+          salary_max_inr?: number | null
+          salary_min_inr?: number | null
           source?: string | null
           updated_at?: string
           user_id?: string
@@ -95,6 +99,8 @@ export type Database = {
           location?: string
           name?: string
           role?: string
+          salary_max_inr?: number | null
+          salary_min_inr?: number | null
           source?: string | null
           updated_at?: string
           user_id?: string
@@ -116,7 +122,9 @@ export type Database = {
           recruiter_id: string | null
           resume_id: string | null
           role: string
+          salary_max_inr: number | null
           salary_max_usd: number | null
+          salary_min_inr: number | null
           salary_min_usd: number | null
           saved_on: string | null
           source: string | null
@@ -139,7 +147,9 @@ export type Database = {
           recruiter_id?: string | null
           resume_id?: string | null
           role: string
+          salary_max_inr?: number | null
           salary_max_usd?: number | null
+          salary_min_inr?: number | null
           salary_min_usd?: number | null
           saved_on?: string | null
           source?: string | null
@@ -161,7 +171,9 @@ export type Database = {
           recruiter_id?: string | null
           resume_id?: string | null
           role?: string
+          salary_max_inr?: number | null
           salary_max_usd?: number | null
+          salary_min_inr?: number | null
           salary_min_usd?: number | null
           saved_on?: string | null
           source?: string | null
@@ -552,6 +564,32 @@ export type Database = {
           p_role: string
           p_salary_max?: number
           p_salary_min?: number
+          p_status: Database["public"]["Enums"]["application_status"]
+          p_url?: string
+          p_version?: string
+          p_work_mode: string
+        }
+        Returns: string
+      }
+      save_application_inr: {
+        Args: {
+          p_change_recruiter?: boolean
+          p_change_resume?: boolean
+          p_company: string
+          p_date: string
+          p_description?: string
+          p_follow_up?: string
+          p_id?: string
+          p_interview?: string
+          p_location?: string
+          p_notes?: string
+          p_recruiter_id?: string
+          p_request_id?: string
+          p_resume_id?: string
+          p_role: string
+          p_salary_max?: number
+          p_salary_min?: number
+          p_source?: string
           p_status: Database["public"]["Enums"]["application_status"]
           p_url?: string
           p_version?: string

@@ -13,7 +13,7 @@ export function UpcomingInterviews({ interviews, positions }: { interviews: Inte
   const upcoming = now !== null && interviews ? upcomingInterviews(interviews, now).slice(0, 5) : [];
   const today = now === null ? "" : dateKey(new Date(now));
   return (
-    <Panel className="mt-5 min-w-0">
+    <Panel className="min-w-0">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="text-lg font-semibold">Upcoming interviews</h2>
         <div className="flex flex-wrap items-center gap-3 text-sm">
@@ -25,16 +25,16 @@ export function UpcomingInterviews({ interviews, positions }: { interviews: Inte
         : now === null ? <Skeleton className="mt-4 h-16" />
         : !upcoming.length ? <p className="mt-4 text-sm text-muted">No upcoming interviews. Schedule a round for an application.</p>
         : (
-          <ul className="mt-2 divide-y divide-line">
+          <ul className="mt-3 ml-1 border-l-2 border-line">
             {upcoming.map(item => {
               const position = byId.get(item.applicationId);
               return (
-                <li key={item.id} className="flex flex-wrap items-center gap-x-5 gap-y-2 py-3 text-sm wrap-anywhere">
+                <li key={item.id} className="relative flex flex-wrap items-center pl-4 before:absolute before:-left-1.5 before:size-2.5 before:rounded-full before:bg-brand gap-x-3 gap-y-2 py-3 text-sm wrap-anywhere">
                   <div className="min-w-0 flex-1 basis-48">
                     <p className="font-semibold">{position?.company} · {position?.role}</p>
                     <p className="text-muted">{item.round}</p>
                   </div>
-                  <div className="basis-48">
+                  <div className="rounded-lg bg-paper px-2 py-1 text-xs">
                     <p className="font-medium">{relativeDay(localSchedule(item).date, today)}</p>
                     <time className="text-muted" dateTime={item.at ?? item.date ?? undefined}>{scheduleLabel(item)}</time>
                   </div>

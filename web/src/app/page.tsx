@@ -16,7 +16,7 @@ const features = [
 const questions = [
   ["What can I track?", "Each entry covers a company, role, application date and current stage. You can keep separate entries for different roles at the same company."],
   ["How do I handle a rejection?", "Mark the application as rejected to distinguish it from roles where you are still waiting for a reply."],
-  ["Can I add my applications now?", "JobTrack 2.0 is in development. This preview uses sample data. You can register now. Personal application tracking is coming soon."],
+  ["Can I add my applications now?", "Yes. Register to save applications in your private workspace. The demo uses separate sample data."],
 ];
 
 async function AccountLinks() {
@@ -120,7 +120,7 @@ export default function Home() {
               </Link>
             </div>
             <p className="mt-4 text-sm text-muted">
-              Try the demo without an account. Personal application tracking is coming soon.
+              Try the demo without an account.
             </p>
           </div>
           <Preview />

@@ -23,9 +23,9 @@ function Metric({ id, label, value, definition }: {
   id: string; label: string; value: string | number; definition: string;
 }) {
   return (
-    <Panel className="relative min-w-0">
+    <div className="relative min-w-0 bg-panel px-3 py-2 sm:px-4">
       <div className="group">
-        <button className="flex min-h-11 items-center gap-2 text-left text-sm text-muted"
+        <button className="flex min-h-9 w-full items-center justify-between gap-1 text-left text-xs font-semibold text-muted"
           aria-describedby={id} aria-label={label + " definition"}>
           {label} <Info size={16} aria-hidden className="shrink-0" />
         </button>
@@ -33,8 +33,8 @@ function Metric({ id, label, value, definition }: {
           {definition}
         </span>
       </div>
-      <strong className="mt-2 block text-2xl font-semibold">{value}</strong>
-    </Panel>
+      <strong className="block text-2xl font-semibold tracking-tight">{value}</strong>
+    </div>
   );
 }
 
@@ -62,7 +62,7 @@ async function AnalyticsContent({ searchParams }: Props) {
         ))}
       </nav>
       {!metrics.total && <p role="status" className="mb-5 text-muted">No submitted applications in this period.</p>}
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6">
+      <div className="grid grid-cols-2 gap-px rounded-card border border-line bg-line shadow-xs lg:grid-cols-4 [&>div:first-child]:rounded-tl-card [&>div:last-child]:rounded-br-card">
         <Metric id="total" label="Total applications" value={metrics.total}
           definition="Distinct applications with an application date in this period. Saved-only roles are excluded." />
         <Metric id="interviews" label="Interviews" value={metrics.interviewed}
