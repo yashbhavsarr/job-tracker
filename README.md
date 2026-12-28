@@ -1,31 +1,77 @@
-# JobTrack
+# JobTrack 2.0
 
-A responsive job application tracker built with plain HTML, CSS and JavaScript. It retains the original Supabase PostgreSQL and Auth connection and the original application fields.
+JobTrack helps job seekers manage applications, interviews and follow-ups in one private workspace. [Open JobTrack](https://jobtrack-v2-one.vercel.app/) · [Explore the sample workspace](https://jobtrack-v2-one.vercel.app/demo) · [Release notes](RELEASE_NOTES.md)
 
-## Run locally
+## Workspace
 
-Serve the extracted folder using any static HTTP server. On Windows, open the folder in VS Code and use Live Server, or run `python -m http.server 8000` in the project folder and open http://localhost:8000. No Node installation or build step is required.
+- **Applications and pipeline** — Search, filter, sort and move cards across seven stages. Reuse templates, link recruiters and résumé versions, and review status history.
+- **Interviews and tasks** — Schedule rounds, detect conflicts and manage deadlines in a calendar or agenda. Review daily priorities and snooze in-app reminders.
+- **Analytics** — Track weekly goals, response rates, conversion and time in each stage. Compare sources and current résumé links using recorded milestones.
+- **Productivity** — Search with Ctrl or Cmd + K, export CSV or JSON, and switch between light and dark themes.
+- **Salary expectations** — Enter INR amounts such as ₹6,00,000. Legacy USD ranges stay labeled until explicitly replaced.
 
-## Features
+## Screenshots
 
-- Landing page with feature previews, FAQ, demo and signup calls to action
-- Supabase email/password registration, login, password reset, and profile display name
-- Overview with application statistics, a selectable activity period, current stage distribution and recent applications
-- Create, edit, delete, search, sort and filter applications; lists are paginated
-- Pipeline board with drag-and-drop status updates and keyboard/mobile-friendly editing
-- Analytics: six-month activity, status distribution, company breakdown and current stage percentages
-- CSV export with formula-injection protection
-- Demo mode uses browser-local example data; no account required; it never writes to Supabase
-- Error handling, loading indicators, confirmation dialogs, responsive navigation, reduced-motion support
+Local Chromium captures with sample test records, cropped to remove the development toolbar.
 
-## Backend setup
+![Light dashboard with application counts, weekly progress and agenda](docs/screenshots/dashboard-light1440.png)
 
-The existing publicly usable Supabase URL and publishable key are in app.js; no service-role keys are used. For a different Supabase project, replace both values.
+![Dark analytics dashboard with conversion funnel and status distribution](docs/screenshots/analytics-dark1440.png)
 
-The application expects an `applications` table with `id`, `company`, `role`, `status`, `applied_on`, and server-enforced row ownership. The original app relied on RLS and a default owner ID, so the new version retains that contract. Do not use this app with an unprotected table. For a *new, empty* Supabase project, see `supabase-setup.sql`. For an existing project, check its schema and policies rather than blindly running setup.
+## Architecture
 
-Enable Email authentication in Supabase. Add your actual deployed Site address (and the local address, if needed) to Supabase Auth's Redirect URLs, so confirmations and password resets can return to the app. Email confirmation requirements are controlled by the project's Auth settings.
+The Next.js 16 App Router application lives in **`web/`**, the Vercel project root. It uses React 19, TypeScript, Tailwind CSS 4, React Hook Form, Zod, Recharts and dnd-kit.
+
+| Location | Responsibility |
+| --- | --- |
+| `web/src/app` | Public pages, isolated demo, authentication routes and protected dashboard |
+| `web/src/features`, `components`, `hooks` | Feature interactions, shared UI and browser state |
+| `web/src/server`, `lib/supabase`, `types` | Validated server actions, request-scoped Supabase clients and database types |
+| `web/supabase/migrations` | Ordered PostgreSQL schema, grants, policies, triggers and transactional functions |
+
+Applications connect companies, recruiters and résumé versions to interviews, tasks and status history. Triggers record transitions. Transactional saves coordinate related records and check edit versions. Reminders derive from activity on demand, with per-user preferences and interaction state.
+
+Supabase Auth supports email verification, password recovery and optional Google OAuth. Server checks verify identity and restrict recovery sessions. PostgreSQL row-level security (RLS) scopes records to owners. Private Storage policies protect PDF paths and short-lived signed URLs provide access. The demo uses independent sample data. [Authentication guide](web/docs/authentication.md) · [Database design](web/docs/database-schema.md)
+
+## Local development
+
+Use Node.js 22.18.0 and npm. For the landing page and demo, run these commands from the repository root.
+
+```sh
+cd web
+npm ci
+npm run dev
+```
+
+Open [localhost:3000](http://localhost:3000). For personal accounts, configure a dedicated development Supabase project with the [ordered migrations](web/docs/database-migrations.md) and [Auth redirects and templates](web/docs/authentication.md#manual-supabase-configuration). Copy `web/.env.example` to `web/.env.local` and restart the server.
+
+| Variable | Value |
+| --- | --- |
+| `NEXT_PUBLIC_SUPABASE_URL` | HTTPS project origin |
+| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Project publishable key |
+| `AUTH_RECOVERY_SECRET` | Server-only 32-byte random hex string per environment |
+| `GOOGLE_AUTH_ENABLED` | Set to `true` after Google OAuth setup. Default `false` |
+
+Generate the recovery secret locally with `node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"`. Keep local configuration and test credentials out of Git.
 
 ## Verification
 
-Tested locally in a browser: landing page, demo dashboard, new application, edit status, searchable/filterable application list, pipeline and analytics rendering, deletion confirmation. Cloud sign-in, database ownership policies and emails require a real verified account and configuration; they have not been independently verified. No live account data was modified.
+Run from `web/`. GitHub Actions runs the first three checks on pushes and pull requests. The explicit test list excludes the hosted isolation script.
+
+```sh
+npm run lint
+npx tsc --noEmit
+node --test docs/tests/{analytics,application-reliability,auth-authorization,calendar,interviews,productivity,recruiters,reminders,resumes,salary,tasks}.mjs
+npm run build
+```
+
+The test command uses Bash brace expansion. For Chromium, follow the [local Supabase and two-account setup](web/e2e/README.md), then run `npm run test:e2e:install` and `npm run test:e2e`. Run SQL fixtures only in a [disposable PostgreSQL cluster](web/docs/database-migrations.md#testing-without-docker).
+
+| Phase 10 verification | Result |
+| --- | --- |
+| Logic | 44 passed |
+| Disposable PostgreSQL | 11 regression scripts passed across 10 migrations |
+| Playwright | 27 passed across runs, including console and hydration checks |
+| Lint, TypeScript, production build and diff check | Passed |
+
+The browser suite covered empty and populated workspaces at 360, 768, 1024 and 1440px. A local connection reset interrupted a résumé test, which passed on rerun. See the [release requirements](RELEASE_NOTES.md#release-requirements) for hosted verification.

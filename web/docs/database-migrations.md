@@ -2,6 +2,8 @@
 
 ## Canonical source
 
+For v2.0.0, verify the target history before deployment. The earlier phase instructions describe individual upgrades. For a project through Phase 9, review the dry run for the [INR migration](../supabase/migrations/20261228090000_inr_expectations.sql) and verify the new save_application_inr RPC after the approved migration.
+
 The ordered files in [supabase/migrations](../supabase/migrations/) define the database.
 The initial migration is [20261224114525_jobtrack_initial.sql](../supabase/migrations/20261224114525_jobtrack_initial.sql).
 It requires existing Supabase Auth infrastructure and API roles. It creates the private
@@ -16,7 +18,7 @@ the migration. A database with prior draft objects requires a separate reconcili
 ## Phase 4.7 deployment prerequisite
 
 [20261225123000_save_application.sql](../supabase/migrations/20261225123000_save_application.sql)
-is pending hosted deployment. It adds a per-user create retry key and an authenticated
+adds a per-user create retry key and an authenticated
 security-invoker function. The existing RLS policies and status trigger remain in force.
 Deploy the migration before releasing the new application editor. The editor requires
 the RPC for creates and edits.
@@ -155,6 +157,8 @@ tests. The integrity test above checks the initial index count.
 psql -X -v ON_ERROR_STOP=1 -f supabase/migrations/20261225123000_save_application.sql -f docs/tests/save-application.sql
 ```
 
+For the full regression suite, create the migration history table in the disposable cluster and record each applied version. Run the remaining migrations in order, using docs/tests/resumes.sql in place of the resume library migration because that fixture applies it. Run interviews.sql, recruiters.sql, resume-integration.sql, tasks.sql, reminders.sql, productivity.sql and salary.sql from docs/tests after all migrations, followed by hosted-verification.sql against the disposable cluster.
+
 The bootstrap simulates Auth and broad default grants. The migration is the production
 SQL under test. Authorization tests switch to non-superuser client roles and check
 effective access in both directions. The integrity script checks per-table constraints,
@@ -219,7 +223,7 @@ See [the field mapping](database-schema.md#application-fields-and-frontend-mappi
 
 Phase 2.4 was local only. The initial migration was subsequently deployed. Phase 2.5.3
 confirmed the matching histories, hosted schema and anonymous denials. See the
-[hosted report](hosted-verification.md) for the pending authenticated test.
+[hosted report](hosted-verification.md) for the completed two-account isolation test.
 
 ## Verification record
 
@@ -232,8 +236,7 @@ The second connection waited on a lock. The local cluster was removed after test
 
 PostgreSQL 15 is the minimum because of column-specific `ON DELETE SET NULL`. Local
 configuration targets 17. Standalone tests used 18.4. The hosted server reports 17.12, and the
-effective grants for both API roles were verified. Full local Supabase and
-real JWT handling still require verification.
+effective grants for both API roles were verified. Phase 10 exercised authenticated sessions on local Supabase.
 
 References — [Supabase CLI setup](https://supabase.com/docs/guides/local-development/cli/getting-started),
 [Type generation](https://supabase.com/docs/guides/api/rest/generating-types),

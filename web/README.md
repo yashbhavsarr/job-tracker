@@ -12,7 +12,7 @@ The frontend runs without credentials or paid services. Use `web/` as the Vercel
 - `/dashboard` is a protected personal workspace with a saved profile and weekly goal. Anonymous visitors are redirected to login.
 - `/dashboard/settings` edits the display name and weekly goal. Email is read-only. The demo remains independent.
 - `/demo` shows sample activity, current status, recent applications, interview counts and weekly progress.
-- `/demo/applications` supports search, filters, sorting, pagination, details, editing and confirmed deletion. The table scrolls horizontally on narrow screens.
+- `/demo/applications` supports search, filters, sorting, pagination, details, editing and confirmed deletion. Mobile layouts use application cards.
 - `/demo/pipeline` supports dragging between seven stages with dnd-kit. Use the status selector on each card for keyboard access.
 - `/demo/analytics` shows weekly and monthly Recharts trends, the conversion funnel, current status and company totals. Expand View counts for a text alternative.
 - `/demo/settings` controls theme, weekly goal and demo reset. Profile editing and notifications are unavailable.
@@ -41,7 +41,7 @@ The upcoming count uses scheduled interview dates for roles currently in the Int
 
 ## Local development
 
-Use Node.js 22 (tested with 22.18.0) and npm. Start at the repository root on `develop-v2`.
+Use Node.js 22 (tested with 22.18.0) and npm. Start at the repository root.
 
 ```sh
 cd web
@@ -96,12 +96,11 @@ Before testing, follow the [manual dashboard setup](docs/authentication.md#manua
 for the exact redirect URLs and confirmation templates. The hosted settings were not changed.
 See [authentication](docs/authentication.md) for the session lifecycle, route guards,
 email delivery limits and verification results. See [Google setup](docs/authentication.md#google-oauth-setup)
-and [hosted testing](docs/authentication.md#manual-hosted-testing). No real login, recovery or Google
-flow has been tested. Run isolated checks with `node --test docs/tests/auth-authorization.mjs`.
+and [hosted testing](docs/authentication.md#manual-hosted-testing). The local browser suite exercises password login and sign-out. Verify hosted recovery and Google OAuth separately. Run isolated checks with `node --test docs/tests/auth-authorization.mjs`.
 
 Verified sign-in initializes missing profile and settings rows with conflict-safe inserts.
 See the [account setup and production checklist](docs/authentication.md#phase-35-account-setup).
-The final build encountered localhost EACCES. Hosted authentication remains pending.
+Phase 10 passed the production build. See the [release checks](../README.md#verification).
 
 ## Database migrations
 

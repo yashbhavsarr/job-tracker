@@ -1,0 +1,15 @@
+# Local credentials and deployment metadata
+.env*
+!.env.example
+!.env.e2e.example
+*.pem
+.vercel/
+node_modules/
+.next/
+*.log
+*.tsbuildinfo
+playwright/.auth/
+test-results/
+playwright-report/
+supabase/.temp/
+supabase/.branches/
