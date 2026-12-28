@@ -1,5 +1,6 @@
 ﻿import { Suspense, type ReactNode } from "react";
 import { redirect } from "next/navigation";
+import { WorkspaceSearch } from "@/features/workspace/search";
 import { Workspace } from "@/features/workspace/workspace";
 import { Skeleton } from "@/components/workspace";
 import { AccountMenu } from "@/features/auth/account-menu";
@@ -21,7 +22,7 @@ async function PrivateWorkspace({ children }: { children: ReactNode }) {
   const account = await readAccount();
   return (
     <div id="private-dashboard">
-      <Workspace notifications={<Suspense fallback={<Skeleton className="size-10" />}><Bell /></Suspense>}
+      <Workspace notifications={<><WorkspaceSearch /><Suspense fallback={<Skeleton className="size-10" />}><Bell /></Suspense></>}
         accountMenu={<AccountMenu label={account.name} />}>
         {account.incomplete || account.failed ? <SetupRetry failed={account.failed} /> : children}
       </Workspace>

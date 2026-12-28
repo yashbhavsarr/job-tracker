@@ -1,8 +1,8 @@
+import { Advanced, Productivity } from "@/features/analytics/advanced";
 import { Suspense } from "react";
 import Link from "next/link";
 import { Info } from "lucide-react";
 import { PageHeader, Panel, Skeleton } from "@/components/workspace";
-import { GoalProgress } from "@/components/weekly-goal";
 import { Feedback } from "@/features/auth/feedback";
 import { ActivityChart, Funnel, StatusDistribution } from "@/features/analytics/panels";
 import { ranges, type Range } from "@/features/analytics/metrics";
@@ -45,7 +45,8 @@ function percent(value: number | null) {
 async function AnalyticsContent({ searchParams }: Props) {
   const params = await searchParams;
   const range: Range = ranges.find(value => value === params.range) ?? "30";
-  const [metrics, account] = await Promise.all([readAnalytics(range), readAccount()]);
+  const account = await readAccount();
+  const metrics = await readAnalytics(range, account.goal ?? null);
   if (!metrics) return <Feedback state="error">Could not load analytics. Try again later.</Feedback>;
 
   return (
@@ -72,6 +73,10 @@ async function AnalyticsContent({ searchParams }: Props) {
           definition="Applications that reached Rejected at least once, regardless of their current status." />
         <Metric id="response" label="Response rate" value={percent(metrics.responseRate)}
           definition="Applications that reached Screening, Interview, Offer or Rejected, divided by all submissions. A dash means no submissions." />
+        <Metric id="interview-rate" label="Interview conversion" value={percent(metrics.advanced.interviewRate)}
+          definition="Applications that reached Interview divided by all submissions." />
+        <Metric id="rejection-rate" label="Rejection rate" value={percent(metrics.advanced.rejectionRate)}
+          definition="Applications that reached Rejected divided by all submissions." />
         <Metric id="conversion" label="Offer conversion" value={percent(metrics.conversionRate)}
           definition="Applications with an Offer after an Interview, divided by applications that reached Interview. A dash means no interviews." />
       </div>
@@ -83,8 +88,9 @@ async function AnalyticsContent({ searchParams }: Props) {
           <ActivityChart title="Application activity" data={metrics.activity}
             description={range === "all" ? "Submissions by month" : range === "7" ? "Daily submissions" : "Submissions by seven-day period · Start dates shown"} />
         )}
-        {account.goal && <GoalProgress weekly={metrics.weekly} goal={account.goal} settings="/dashboard/settings" />}
+        <Productivity data={metrics.productivity} />
       </div>
+      <Advanced data={metrics.advanced} metrics={metrics} comparison={range !== "all"} />
     </>
   );
 }

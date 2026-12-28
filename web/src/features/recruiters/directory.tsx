@@ -1,5 +1,6 @@
 "use client";
 
+import { useRecordLink } from "@/hooks/use-record-link";
 import { useRef, useState } from "react";
 import Link from "next/link";
 import { Confirm, Dialog } from "@/components/dialog";
@@ -32,7 +33,7 @@ function ContactLinks({ item }: { item: Recruiter }) {
   );
 }
 
-export function RecruiterDirectory({ records, companies }: { records: Recruiter[]; companies: string[] }) {
+export function RecruiterDirectory({ records: serverRecords, companies }: { records: Recruiter[]; companies: string[] }) {
   const [query, setQuery] = useState("");
   const [company, setCompany] = useState("");
   const [recent, setRecent] = useState(false);
@@ -42,7 +43,15 @@ export function RecruiterDirectory({ records, companies }: { records: Recruiter[
   const [success, setSuccess] = useState("");
   const [busy, setBusy] = useState(false);
   const locked = useRef(false);
+  const [saved, setSaved] = useState<{ before: string; item: Recruiter } | null>(null);
+  // A fast reopen can precede the refreshed server props. Use the committed version only
+  // while the directory still contains the exact row that was edited.
+  const records = saved ? serverRecords.map(row => row.id === saved.item.id && row.updatedAt === saved.before
+    ? saved.item : row) : serverRecords;
   const { items, count, pages, current } = directory(records, query, company, recent, page);
+
+  useRecordLink("recruiter", records, item => open(item, "view"), true);
+  useRecordLink("add", [{ id: "1" }], () => setDialog({ action: "create" }), true);
 
   function close() {
     if (locked.current) return;
@@ -81,6 +90,12 @@ export function RecruiterDirectory({ records, companies }: { records: Recruiter[
       const result = await mutateRecruiter(change);
       if (result.error) setError(result.error);
       else {
+        if (change.action === "edit" && result.updatedAt && dialog?.action === "edit") {
+          const { name, email, designation, phone, linkedin } = change.fields;
+          setSaved({ before: change.version, item: {
+            ...dialog.item, name, email, designation, phone, linkedin, updatedAt: result.updatedAt,
+          } });
+        }
         setDialog(null);
         setSuccess(change.action === "delete" ? "Recruiter deleted." : "Recruiter saved.");
         if (change.action === "create") setPage(1);

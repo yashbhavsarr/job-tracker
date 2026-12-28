@@ -9,6 +9,7 @@ export function matches(item: ApplicationSummary, query: string) {
 export function applicationPage(records: ApplicationSummary[], filters: typeof defaults, sort: Column, descending: boolean, page: number) {
   const results = records.filter(item =>
     matches(item, filters.query) && (!filters.status || item.status === filters.status)
+    && (!filters.source || (item.source || "Unknown") === filters.source)
     && (!filters.mode || item.mode === filters.mode) && (!filters.location || item.location === filters.location)
     && (!filters.from || (item.submittedOn && item.submittedOn >= filters.from))
     && (!filters.to || (item.submittedOn && item.submittedOn <= filters.to))

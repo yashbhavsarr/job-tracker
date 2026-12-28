@@ -1,5 +1,6 @@
 "use client";
 
+import { useSearchParams } from "next/navigation";
 import { useRef, useState } from "react";
 import Link from "next/link";
 import { Confirm, Dialog } from "@/components/dialog";
@@ -71,7 +72,8 @@ export function Library({ records, used }: { records: Resume[]; used: number | n
   const [success, setSuccess] = useState("");
   const [busy, setBusy] = useState(false);
   const locked = useRef(false);
-  const visible = records.filter(item => item.name.toLowerCase().includes(query.trim().toLowerCase()))
+  const selected = useSearchParams().get("resume");
+  const visible = records.filter(item => (!selected || selected === item.id) && item.name.toLowerCase().includes(query.trim().toLowerCase()))
     .sort((a, b) => sort === "name" ? a.name.localeCompare(b.name) || b.version - a.version
       : sort === "size" ? (b.bytes ?? 0) - (a.bytes ?? 0) : b.uploadedAt.localeCompare(a.uploadedAt));
 
@@ -147,6 +149,7 @@ export function Library({ records, used }: { records: Resume[]; used: number | n
             <option value="recent">Newest first</option><option value="name">Name A–Z</option><option value="size">Largest first</option>
           </select>
         </div>
+        {selected && <Link href="/dashboard/resumes" className="text-brand underline">Show all résumés</Link>}
         {!visible.length && <p className="py-8 text-center text-muted">
           {records.length ? "No matching résumés." : "Upload your first résumé to start a version history."}
         </p>}

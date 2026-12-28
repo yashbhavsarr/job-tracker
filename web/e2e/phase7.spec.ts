@@ -46,8 +46,8 @@ test.describe("Phase 7", () => {
   async function add(page: Page, name: string, role = name) {
     await page.goto("/dashboard/applications");
     await button(page, "Add application").click();
-    await dialog(page).getByLabel("Company").fill(name);
-    await dialog(page).getByLabel("Job role").fill(role);
+    await dialog(page).getByRole("textbox", { name: "Company *", exact: true }).fill(name);
+    await dialog(page).getByRole("textbox", { name: "Job role *", exact: true }).fill(role);
     await expect(selector(page)).toBeEnabled();
   }
 
@@ -118,7 +118,7 @@ test.describe("Phase 7", () => {
     await expect(card(page, name).getByRole("button", { name: "Unset default" })).toBeVisible();
     await add(page, name);
     await expect(selector(page).locator("option:checked")).toHaveText(name + " · v1 · Default");
-    await dialog(page).getByLabel("Recruiter").selectOption({ label: name });
+    await dialog(page).getByRole("combobox", { name: /^Recruiter/ }).selectOption({ label: name });
     await save(page);
     await library(page);
     await expect(card(page, name).getByRole("button", { name: "Delete" })).toBeDisabled();
@@ -135,10 +135,10 @@ test.describe("Phase 7", () => {
     await button(page, "Cancel").click();
     await edit(page, name);
     await expect(selector(page).locator("option:checked")).toHaveText(name + " · v1");
-    await dialog(page).getByLabel("Notes").fill("Unrelated edit");
+    await dialog(page).getByRole("textbox", { name: "Notes", exact: true }).fill("Unrelated edit");
     await save(page);
     await edit(page, name);
-    await expect(dialog(page).getByLabel("Recruiter")).toHaveValue(contact.data!);
+    await expect(dialog(page).getByRole("combobox", { name: /^Recruiter/ })).toHaveValue(contact.data!);
     await expect(selector(page).locator("option:checked")).toHaveText(name + " · v1");
     await dialog(page).getByLabel("Search résumé versions").fill(name + " v2");
     await selector(page).selectOption({ label: name + " · v2 · Default" });
@@ -149,7 +149,7 @@ test.describe("Phase 7", () => {
     await save(page);
     await edit(page, name);
     await expect(selector(page)).toHaveValue("");
-    await expect(dialog(page).getByLabel("Recruiter")).toHaveValue(contact.data!);
+    await expect(dialog(page).getByRole("combobox", { name: /^Recruiter/ })).toHaveValue(contact.data!);
     await button(page, "Cancel").click();
     await library(page);
     await card(page, name, 2).getByRole("button", { name: "Unset default" }).click();

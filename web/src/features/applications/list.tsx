@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { useEffect, useMemo } from "react";
 import { PageHeader, Panel } from "@/components/workspace";
 import type { ApplicationSummary, Status } from "@/types/application";
@@ -7,7 +8,8 @@ import { FilterFields, MobileFilters } from "./filter-controls";
 import { colors } from "./status-colors";
 import { columns, defaults, useApplicationFilters, type Column } from "./filters";
 
-export function ApplicationList({ records, busy, demo, move, open, add }: {
+export function ApplicationList({ records, busy, demo, move, open, add, company }: {
+  company?: string;
   records: ApplicationSummary[];
   busy: boolean;
   demo: boolean;
@@ -18,8 +20,8 @@ export function ApplicationList({ records, busy, demo, move, open, add }: {
   const { filters, setFilters, sort, setSort, descending, setDescending, page, setPage } = useApplicationFilters();
   const locations = useMemo(() => [...new Set(records.map(item => item.location).filter(Boolean))].sort(), [records]);
   const { count, pages, current, items } = useMemo(
-    () => applicationPage(records, filters, sort, descending, page),
-    [records, filters, sort, descending, page],
+    () => applicationPage(company ? records.filter(item => item.company === company) : records, filters, sort, descending, page),
+    [company, records, filters, sort, descending, page],
   );
 
   useEffect(() => {
@@ -39,6 +41,7 @@ export function ApplicationList({ records, busy, demo, move, open, add }: {
         <PageHeader title="Applications" description={demo ? "Demo workspace · Changes last until refresh." : "Track your roles and application dates."} />
         <button className="primary mb-4" disabled={busy} onClick={add}>Add application</button>
       </div>
+      {company && <Link className="mb-4 block text-brand underline wrap-anywhere" href="/dashboard/applications">{company} · Show all companies</Link>}
       <Panel>
         <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-3 lg:grid-cols-2 xl:grid-cols-4">
           <Search query={filters.query} change={query => apply({ ...filters, query })} />

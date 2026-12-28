@@ -5,7 +5,7 @@ import { Feedback } from "@/features/auth/feedback";
 import { readApplications } from "@/server/applications";
 import { loadApplication, mutateApplication } from "@/server/application-actions";
 
-type Props = { searchParams: Promise<{ add?: string; application?: string }> };
+type Props = { searchParams: Promise<{ add?: string; application?: string; company?: string }> };
 
 export default function ApplicationsPage({ searchParams }: Props) {
   return (
@@ -21,7 +21,7 @@ async function ApplicationsContent({ searchParams }: Props) {
   const initial = params.application ? await loadApplication(params.application, true) : null;
   if (params.application && !initial) return <Feedback state="error">This application is unavailable.</Feedback>;
   return (
-    <ApplicationManager initial={initial ?? undefined} records={data.records} today={data.today} add={params.add === "1"}
+    <ApplicationManager company={params.company} key={params.application ?? params.add ?? "list"} initial={initial ?? undefined} records={data.records} today={data.today} add={params.add === "1"}
       load={loadApplication} mutate={mutateApplication} />
   );
 }

@@ -10,7 +10,9 @@ export type Recruiter = { name: string; company: Company; email: string };
 export type InterviewStage = { round: string; date: string };
 export type StatusChange = { status: Status; date: string; previous?: Status | null };
 
+export const sources = ["LinkedIn", "Indeed", "Naukri", "Company website", "Referral", "Recruiter", "Other"] as const;
 export type ApplicationFields = {
+  source?: typeof sources[number] | "";
   company: string;
   role: string;
   location: string;
@@ -26,7 +28,7 @@ export type ApplicationFields = {
   interviewDate: string;
 };
 
-export type ApplicationSummary = Pick<ApplicationFields, "company" | "role" | "location" | "mode" | "status" | "date"> & {
+export type ApplicationSummary = Pick<ApplicationFields, "company" | "role" | "source" | "location" | "mode" | "status" | "date"> & {
   id: string;
   submittedOn?: string | null;
   updatedAt?: string;

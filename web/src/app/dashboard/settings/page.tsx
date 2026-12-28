@@ -1,3 +1,4 @@
+import { formats } from "@/features/account/export";
 import { Suspense } from "react";
 import { PageHeader, Panel, Skeleton } from "@/components/workspace";
 import { SettingsForm } from "@/features/account/settings";
@@ -36,6 +37,16 @@ async function SettingsContent() {
         </Panel>
       </div>
       <ReminderSettings saved={preferences} />
+      <Panel className="mt-5">
+        <h2 className="text-lg font-semibold">Export data</h2>
+        <p className="my-3 text-sm text-muted">Downloads include all your records. PDF files, URL parameters and private storage paths are excluded.</p>
+        <div className="flex flex-wrap gap-2 text-sm">
+          {Object.entries(formats).map(([kind, label]) => (
+            <a key={kind} className="secondary" href={"/dashboard/settings/export?kind=" + kind} download>{label} CSV</a>
+          ))}
+          <a className="primary" href="/dashboard/settings/export?kind=workspace" download>Full workspace JSON</a>
+        </div>
+      </Panel>
     </>
   );
 }

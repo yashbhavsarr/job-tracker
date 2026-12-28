@@ -19,6 +19,7 @@ export function TaskWorkspace({ tasks, positions }: { tasks: Task[]; positions: 
   const [sort, setSort] = useState("due");
   const [page, setPage] = useState(1);
 
+  useRecordLink("add", [{ id: "1" }], () => actions.open({ action: "add", date: dateKey(new Date(now!)) }), now !== null);
   useRecordLink("task", tasks, item => actions.view(item), now !== null);
   if (now === null) return <Skeleton className="h-80" />;
   const { counts } = taskSummary(tasks, now);

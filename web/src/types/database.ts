@@ -59,6 +59,49 @@ export type Database = {
           },
         ]
       }
+      application_templates: {
+        Row: {
+          company: string
+          created_at: string
+          description: string
+          id: string
+          location: string
+          name: string
+          role: string
+          source: string | null
+          updated_at: string
+          user_id: string
+          work_mode: string
+        }
+        ComputedFields: never
+        Insert: {
+          company: string
+          created_at?: string
+          description: string
+          id?: string
+          location: string
+          name: string
+          role: string
+          source?: string | null
+          updated_at?: string
+          user_id?: string
+          work_mode: string
+        }
+        Update: {
+          company?: string
+          created_at?: string
+          description?: string
+          id?: string
+          location?: string
+          name?: string
+          role?: string
+          source?: string | null
+          updated_at?: string
+          user_id?: string
+          work_mode?: string
+        }
+        Relationships: []
+      }
       applications: {
         Row: {
           applied_on: string | null
@@ -76,6 +119,7 @@ export type Database = {
           salary_max_usd: number | null
           salary_min_usd: number | null
           saved_on: string | null
+          source: string | null
           status: Database["public"]["Enums"]["application_status"]
           updated_at: string
           user_id: string
@@ -98,6 +142,7 @@ export type Database = {
           salary_max_usd?: number | null
           salary_min_usd?: number | null
           saved_on?: string | null
+          source?: string | null
           status?: Database["public"]["Enums"]["application_status"]
           updated_at?: string
           user_id?: string
@@ -119,6 +164,7 @@ export type Database = {
           salary_max_usd?: number | null
           salary_min_usd?: number | null
           saved_on?: string | null
+          source?: string | null
           status?: Database["public"]["Enums"]["application_status"]
           updated_at?: string
           user_id?: string
@@ -552,6 +598,32 @@ export type Database = {
           p_role: string
           p_salary_max?: number
           p_salary_min?: number
+          p_status: Database["public"]["Enums"]["application_status"]
+          p_url?: string
+          p_version?: string
+          p_work_mode: string
+        }
+        Returns: string
+      }
+      save_application_with_source: {
+        Args: {
+          p_change_recruiter?: boolean
+          p_change_resume?: boolean
+          p_company: string
+          p_date: string
+          p_description?: string
+          p_follow_up?: string
+          p_id?: string
+          p_interview?: string
+          p_location?: string
+          p_notes?: string
+          p_recruiter_id?: string
+          p_request_id?: string
+          p_resume_id?: string
+          p_role: string
+          p_salary_max?: number
+          p_salary_min?: number
+          p_source?: string
           p_status: Database["public"]["Enums"]["application_status"]
           p_url?: string
           p_version?: string

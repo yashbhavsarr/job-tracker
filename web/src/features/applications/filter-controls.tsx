@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Dialog } from "@/components/dialog";
-import { modes, statuses } from "@/types/application";
+import { modes, sources, statuses } from "@/types/application";
 import { defaults } from "./filters";
 
 type Filters = typeof defaults;
@@ -12,7 +12,7 @@ type Props = {
 };
 
 export function FilterFields({ filters, locations, demo, apply }: Props) {
-  function dropdown(key: "status" | "location" | "mode", label: string, options: readonly string[]) {
+  function dropdown(key: "status" | "location" | "mode" | "source", label: string, options: readonly string[]) {
     const value = filters[key];
     return (
       <select className="field" aria-label={label} value={value}
@@ -29,6 +29,7 @@ export function FilterFields({ filters, locations, demo, apply }: Props) {
       {dropdown("status", "Status", statuses)}
       {dropdown("location", "Location", locations)}
       {dropdown("mode", "Work mode", modes)}
+      {!demo && dropdown("source", "Source", [...sources, "Unknown"])}
       {!demo && (
         <div className="grid grid-cols-1 gap-3 text-sm sm:grid-cols-2 lg:col-span-full lg:mt-0 xl:grid-cols-4">
           <label>Applied from
@@ -47,7 +48,7 @@ export function FilterFields({ filters, locations, demo, apply }: Props) {
 
 export function MobileFilters({ filters, locations, demo, apply }: Props) {
   const [draft, setDraft] = useState<Filters | null>(null);
-  const count = [filters.status, filters.location, filters.mode, filters.from, filters.to].filter(Boolean).length;
+  const count = [filters.status, filters.location, filters.mode, filters.source, filters.from, filters.to].filter(Boolean).length;
 
   function finish(values: Filters) {
     apply(values);

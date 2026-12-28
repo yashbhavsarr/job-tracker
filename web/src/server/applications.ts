@@ -8,6 +8,7 @@ import { readTasks } from "./tasks";
 import { readInterviews } from "./interviews";
 import { applicationRound } from "@/features/interviews/model";
 import { dateKey } from "@/features/applications/fields";
+import { sources } from "@/types/application";
 import type { Application, ApplicationFields, ApplicationSummary, Status } from "@/types/application";
 import type { Database } from "@/types/database";
 
@@ -33,18 +34,18 @@ export function statusLabel(status: DbStatus) {
   return label(dbStatus, status);
 }
 
-const summaryColumns = "id, role, location, work_mode, status, saved_on, applied_on, updated_at, companies(name)";
+const summaryColumns = "id, source, role, location, work_mode, status, saved_on, applied_on, updated_at, companies(name)";
 const overviewColumns = `${summaryColumns}, application_status_history(new_status)`;
 type SummaryRow = Pick<Database["public"]["Tables"]["applications"]["Row"],
-  "id" | "role" | "location" | "work_mode" | "status" | "saved_on" | "applied_on" | "updated_at"
+  "id" | "role" | "source" | "location" | "work_mode" | "status" | "saved_on" | "applied_on" | "updated_at"
 > & {
   companies: { name: string };
   application_status_history?: { new_status: DbStatus }[];
 };
 
-function summary(row: SummaryRow) {
+function summary(row: SummaryRow): ApplicationSummary {
   return {
-    id: row.id, company: row.companies.name, role: row.role, location: row.location ?? "",
+    id: row.id, source: sources.find(value => value === row.source) ?? "", company: row.companies.name, role: row.role, location: row.location ?? "",
     status: statusLabel(row.status), mode: label(dbMode, row.work_mode),
     date: (row.status === "saved" ? row.saved_on : row.applied_on) ?? row.applied_on ?? "",
     submittedOn: row.applied_on, updatedAt: row.updated_at,

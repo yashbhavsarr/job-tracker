@@ -42,12 +42,14 @@ export async function mutateRecruiter(input: RecruiterChange) {
           linkedin_url: change.fields.linkedin || null,
         });
       const result = await query.match({ user_id: user.id, id: change.id, updated_at: change.version })
-        .select("id").maybeSingle();
+        .select("id, updated_at").maybeSingle();
       if (result.error) throw result.error;
       if (!result.data) {
         revalidatePath("/dashboard", "layout");
         return { error: "Contact changed or is unavailable. Reopen it and try again." };
       }
+      revalidatePath("/dashboard", "layout");
+      return { updatedAt: result.data.updated_at };
     }
     revalidatePath("/dashboard", "layout");
     return {};

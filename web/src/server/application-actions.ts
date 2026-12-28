@@ -29,14 +29,19 @@ async function writeChange(client: SessionClient, userId: string, change: Applic
       p_salary_max: fields.salaryMax ? Number(fields.salaryMax) : undefined,
       p_follow_up: fields.followUp || undefined, p_interview: fields.interviewDate || undefined,
     };
-    const { error } = change.resumeId !== undefined
-      ? await client.rpc("save_application_with_resume", {
-        ...args, p_resume_id: change.resumeId ?? undefined,
-        p_change_recruiter: change.recruiterId !== undefined, p_recruiter_id: change.recruiterId ?? undefined,
+    const links = {
+      p_change_recruiter: change.recruiterId !== undefined, p_recruiter_id: change.recruiterId ?? undefined,
+      p_resume_id: change.resumeId ?? undefined,
+    };
+    const { error } = fields.source !== undefined
+      ? await client.rpc("save_application_with_source", {
+        ...args, ...links, p_source: fields.source || undefined, p_change_resume: change.resumeId !== undefined,
       })
-      : change.recruiterId === undefined
-      ? await client.rpc("save_application", args)
-      : await client.rpc("save_application_with_recruiter", { ...args, p_recruiter_id: change.recruiterId ?? undefined });
+      : change.resumeId !== undefined
+      ? await client.rpc("save_application_with_resume", { ...args, ...links })
+      : change.recruiterId !== undefined
+      ? await client.rpc("save_application_with_recruiter", { ...args, p_recruiter_id: links.p_recruiter_id })
+      : await client.rpc("save_application", args);
     if (error) throw error;
     return {};
   }

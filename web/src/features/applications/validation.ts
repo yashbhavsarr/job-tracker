@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { modes, statuses } from "@/types/application";
+import { modes, sources, statuses } from "@/types/application";
 
 const text = z.string().max(4000).refine(value => !value.includes("\0"));
 const name = z.string().trim().min(1).max(120).refine(value => !/[\p{Cc}]/u.test(value));
@@ -9,6 +9,7 @@ const salary = z.string().regex(/^(?:\d{1,12}(?:\.\d{1,2})?)?$/);
 const status = z.enum(statuses);
 
 export const applicationFields = z.strictObject({
+  source: z.enum(sources).or(z.literal("")).optional(),
   company: name,
   role: name,
   location: text.trim().max(120),

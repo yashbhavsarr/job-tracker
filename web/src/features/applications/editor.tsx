@@ -1,18 +1,22 @@
 ﻿import { useEffect, useState, type FormEvent } from "react";
 import { Dialog } from "@/components/dialog";
-import { modes, statuses, type Application, type ApplicationFields } from "@/types/application";
+import { modes, sources, statuses, type Application, type ApplicationFields } from "@/types/application";
 import { loadResumeChoices } from "@/server/resume-actions";
 import { ResumeSelector } from "../resumes/selector";
 import { initialResume, resumeChange, type ResumeChoice } from "../resumes/model";
 import { RecruiterSelector } from "../recruiters/selector";
 import { blankApplication } from "./fields";
 
-export function Editor({ item, close, today, save, busy, failure, demo }: {
-  item?: Application; close: () => void; today: string; busy: boolean; failure?: string; demo: boolean;
+import { Templates } from "./templates";
+
+export function Editor({ item, draft, close, today, save, busy, failure, demo }: {
+  draft?: ApplicationFields; item?: Application; close: () => void; today: string; busy: boolean; failure?: string; demo: boolean;
   save: (fields: ApplicationFields, recruiterId?: string | null, resumeId?: string | null) => void;
 }) {
   const [data, setData] = useState<ApplicationFields>(() => {
+    if (draft) return draft;
     const fields = blankApplication(today);
+    if (!demo) fields.source = item?.source ?? "";
     if (item) {
       for (const key of Object.keys(fields) as (keyof ApplicationFields)[]) {
         Object.assign(fields, { [key]: item[key] });
@@ -32,10 +36,10 @@ export function Editor({ item, close, today, save, busy, failure, demo }: {
     loadResumeChoices().then(rows => {
       if (!active) return;
       setChoices(rows);
-      setResume(initialResume(rows ?? [], item));
+      setResume(draft ? "" : initialResume(rows ?? [], item));
     }, () => { if (active) setChoices(null); });
     return () => { active = false; };
-  }, [demo, item]);
+  }, [demo, item, draft]);
 
   function change(key: keyof ApplicationFields, value: string) {
     setData(current => ({ ...current, [key]: value }));
@@ -68,6 +72,7 @@ export function Editor({ item, close, today, save, busy, failure, demo }: {
 
   return (
     <Dialog title={item ? "Edit application" : "Add application"} close={close}>
+      {!demo && !item && <div className="mb-4 text-sm"><Templates apply={fields => setData(current => ({ ...current, ...fields }))} /></div>}
       <form onSubmit={submit}>
         <fieldset disabled={busy} className="grid min-w-0 grid-cols-1 gap-4 text-sm sm:grid-cols-2">
           {input("company", "Company *", "text", true)}
@@ -80,6 +85,12 @@ export function Editor({ item, close, today, save, busy, failure, demo }: {
               {modes.map(mode => <option key={mode}>{mode}</option>)}
             </select>
           </label>
+          {!demo && <label>Source
+            <select className="field" value={data.source ?? ""} onChange={event => change("source", event.target.value)}>
+              <option value="">Unknown</option>
+              {sources.map(source => <option key={source}>{source}</option>)}
+            </select>
+          </label>}
           <label>Status
             <select className="field" value={data.status} onChange={event => change("status", event.target.value)}>
               {statuses.map(status => <option key={status}>{status}</option>)}

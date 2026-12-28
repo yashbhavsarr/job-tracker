@@ -4,7 +4,6 @@ import { createContext, useContext, useSyncExternalStore, useMemo, useState, typ
 import type { Application, ApplicationFields, Status } from "@/types/application";
 import { dateKey, sampleApplications, updateApplication } from "./demo-data";
 import { summarize } from "./metrics";
-import Loading from "@/app/demo/loading";
 
 function useDemoState(today: string) {
   const [records, setRecords] = useState(() => sampleApplications(today));
@@ -49,7 +48,11 @@ function subscribeToDay(refresh: () => void) {
   return () => clearInterval(timer);
 }
 
-export function DemoProvider({ children }: { children: ReactNode }) {
-  const today = useSyncExternalStore(subscribeToDay, () => dateKey(new Date()), () => "");
-  return today ? <Session today={today}>{children}</Session> : <Loading />;
+const subscribeOnce = () => () => {};
+
+export function DemoProvider({ children, initialDay }: { children: ReactNode; initialDay: string }) {
+  // Render the segment on the server, then align the sample data once to the browser's local day.
+  const seed = useSyncExternalStore(subscribeOnce, () => dateKey(new Date()), () => initialDay);
+  const today = useSyncExternalStore(subscribeToDay, () => dateKey(new Date()), () => initialDay);
+  return <Session key={seed} today={today}>{children}</Session>;
 }

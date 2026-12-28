@@ -109,6 +109,17 @@ tomorrow. Older completed interviews have no recorded completion timestamp
 and cannot start a post-interview countdown. Snoozes expire at local midnight
 on the selected day. Changes appear on refresh or dashboard mutations.
 
+## Phase 9 productivity
+
+Review [20261227090000_productivity.sql](../supabase/migrations/20261227090000_productivity.sql)
+after Phase 8. Existing applications retain a null source (Unknown). Templates
+are private and the new save RPC delegates to the existing transaction functions.
+From web/, verify the V2 target with `npx supabase migration list` and
+`npx supabase db push --dry-run`. Apply the reviewed migration before deploying
+the frontend, then compare generated types with src/types/database.ts.
+Run docs/tests/productivity.sql on a disposable database and
+`npm run test:e2e:phase9` on the isolated local stack.
+
 ## Local setup
 
 Run commands from `web/` with Node.js 22. Use `npm ci` and check `npx supabase --version`.

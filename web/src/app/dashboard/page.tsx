@@ -1,7 +1,7 @@
+import { Productivity } from "@/features/analytics/advanced";
+import { readProductivity } from "@/server/analytics";
 import Link from "next/link";
 import { ApplicationCounts, RecentApplications } from "@/features/applications/overview";
-import { weekStart } from "@/features/analytics/metrics";
-import { GoalProgress } from "@/components/weekly-goal";
 import { Feedback } from "@/features/auth/feedback";
 import { UpcomingTasks } from "@/features/tasks/upcoming";
 import { readDashboardTasks } from "@/server/tasks";
@@ -28,10 +28,8 @@ async function DashboardContent({ searchParams }: DashboardProps) {
     searchParams, readAccount(), readApplications(true), readUpcomingInterviews(), readDashboardTasks(),
   ]);
   if (!data) return <Feedback state="error">Could not load applications. Try again later.</Feedback>;
-  const { records, today } = data;
+  const { records } = data;
   const submitted = records.flatMap(item => item.submittedOn ? [{ ...item, date: item.submittedOn }] : []);
-  const start = weekStart(today);
-  const weekly = submitted.filter(item => item.date >= start && item.date <= today).length;
   const metrics = {
     total: submitted.length,
     active: records.filter(item => ["Applied", "Screening", "Interview"].includes(item.status)).length,
@@ -52,10 +50,17 @@ async function DashboardContent({ searchParams }: DashboardProps) {
       </Link>
       <div className="grid gap-5 lg:grid-cols-2">
         <RecentApplications recent={recent} />
-        {account.goal && <GoalProgress weekly={weekly} goal={account.goal} settings="/dashboard/settings" />}
+        <Suspense fallback={<Skeleton className="h-24" />}>
+          <Activity dates={submitted.map(item => item.date)} goal={account.goal ?? null} />
+        </Suspense>
       </div>
       <UpcomingTasks tasks={tasks} interviews={schedules} />
       <UpcomingInterviews interviews={schedules} positions={records.map(({ id, role, company }) => ({ id, role, company }))} />
     </div>
   );
+}
+
+async function Activity({ dates, goal }: { dates: string[]; goal: number | null }) {
+  const data = await readProductivity(dates, goal);
+  return data ? <Productivity data={data} compact /> : <Feedback state="error">Could not load weekly activity.</Feedback>;
 }

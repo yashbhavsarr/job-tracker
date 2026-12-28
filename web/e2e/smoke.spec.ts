@@ -1,4 +1,5 @@
-import { expect, test } from "@playwright/test";
+import { test } from "./diagnostics";
+import { expect } from "@playwright/test";
 
 test("mobile workspace navigation and cards fit the viewport", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });

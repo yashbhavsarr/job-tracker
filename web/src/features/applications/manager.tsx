@@ -13,12 +13,12 @@ import { Details } from "./details";
 import { InterviewEditor } from "../interviews/editor";
 
 type Dialog =
-  | { action: "add" }
+  | { action: "add"; draft?: ApplicationFields }
   | { action: "edit" | "detail" | "schedule"; item: Application }
   | { action: "delete"; item: ApplicationSummary };
 type Move = Extract<ApplicationChange, { action: "move" }>;
 
-export function ApplicationManager({ records, today, load, mutate, demo = false, add = false, pipeline = false, initial }: {
+export function ApplicationManager({ records, today, load, mutate, demo = false, add = false, pipeline = false, initial, company }: {
   records: ApplicationSummary[];
   today: string;
   load: (id: string, includeHistory: boolean) => Promise<Application | null> | Application | null;
@@ -27,6 +27,7 @@ export function ApplicationManager({ records, today, load, mutate, demo = false,
   add?: boolean;
   pipeline?: boolean;
   initial?: Application;
+  company?: string;
 }) {
   const router = useRouter();
   const locked = useRef(false);
@@ -126,14 +127,21 @@ export function ApplicationManager({ records, today, load, mutate, demo = false,
       {pipeline ? (
         <Pipeline records={visible} move={move} open={open} busy={busy} />
       ) : (
-        <ApplicationList records={visible} move={move} open={open} busy={busy} demo={demo}
+        <ApplicationList company={company} records={visible} move={move} open={open} busy={busy} demo={demo}
           add={() => { setError(""); setSuccess(""); setDialog({ action: "add" }); }} />
       )}
       {(dialog?.action === "add" || dialog?.action === "edit") && (
-        <Editor item={dialog.action === "edit" ? dialog.item : undefined} close={close} today={today} busy={busy}
+        <Editor draft={dialog.action === "add" ? dialog.draft : undefined} item={dialog.action === "edit" ? dialog.item : undefined} close={close} today={today} busy={busy}
           demo={demo} failure={error} save={save} />
       )}
       {dialog?.action === "detail" && <Details item={dialog.item} close={close} demo={demo}
+        duplicate={() => {
+          const { company, role, location, mode, source, description, salaryMin, salaryMax, url } = dialog.item;
+          setDialog({ action: "add", draft: {
+            company, role, location, mode, source, description, salaryMin, salaryMax, url,
+            status: "Saved", date: today, notes: "", followUp: "", interviewDate: "",
+          } });
+        }}
         refresh={() => void open(dialog.item, "detail")}
         schedule={() => setDialog({ action: "schedule", item: dialog.item })}
         edit={() => setDialog({ action: "edit", item: dialog.item })} remove={() => setDialog({ action: "delete", item: dialog.item })} />}

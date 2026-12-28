@@ -1,11 +1,12 @@
 import { randomUUID } from "node:crypto";
-import { expect, request, test as base } from "@playwright/test";
+import { expect, request } from "@playwright/test";
+import { test as base } from "./diagnostics";
 import { createClient } from "@supabase/supabase-js";
 import type { Database } from "../src/types/database";
 import { ownedPath } from "../src/features/resumes/model";
 import { baseURL, supabaseURL, target } from "./target";
 
-async function signIn(index: number) {
+export async function signIn(index: number) {
   if (!target) throw new Error("Isolated test target required.");
   const credentials = target.accounts[index];
   const api = await request.newContext({ baseURL, extraHTTPHeaders: { origin: baseURL } });
@@ -26,9 +27,13 @@ async function signIn(index: number) {
 }
 
 type Account = Awaited<ReturnType<typeof signIn>>;
-type Fixture = { name: string; account: Account; paths: Set<string> };
+type Fixture = { templates?: boolean; name: string; account: Account; paths: Set<string> };
 
-export async function cleanup({ account: { db, owner }, name, paths }: Fixture) {
+export async function cleanup({ account: { db, owner }, name, paths, templates }: Fixture) {
+  if (templates) {
+    const result = await db.from("application_templates").delete().match({ user_id: owner, name });
+    if (result.error) throw new Error("Template fixture cleanup failed.");
+  }
   const tasks = await db.from("tasks").delete().eq("user_id", owner).in("title", [name, name + " edited"]);
   if (tasks.error) throw new Error("Task fixture cleanup failed.");
   const company = await db.from("companies").select("id").match({ user_id: owner, name }).maybeSingle();
@@ -73,7 +78,7 @@ export const test = base.extend<{ fixture: Fixture }, { accounts: Account[] }>({
   }, { scope: "worker" }],
   storageState: async ({ accounts }, provide) => provide(accounts[0].state),
   fixture: async ({ page, accounts }, provide) => {
-    const fixture = { name: "JT-E2E-" + randomUUID(), account: accounts[0], paths: new Set<string>() };
+    const fixture: Fixture = { name: "JT-E2E-" + randomUUID(), account: accounts[0], paths: new Set<string>() };
     page.on("request", req => {
       const prefix = supabaseURL + "/storage/v1/object/resumes/";
       if (req.method() !== "POST" || !req.url().startsWith(prefix)) return;

@@ -6,13 +6,14 @@ import type { Application } from "@/types/application";
 
 const subscribe = () => () => {};
 
-export function Details({ item, close, edit, remove, demo, schedule, refresh }: {
-  demo: boolean; refresh: () => void; schedule: () => void; item: Application; close: () => void; edit: () => void; remove: () => void;
+export function Details({ item, close, edit, remove, demo, schedule, refresh, duplicate }: {
+  duplicate: () => void; demo: boolean; refresh: () => void; schedule: () => void; item: Application; close: () => void; edit: () => void; remove: () => void;
 }) {
   const hydrated = useSyncExternalStore(subscribe, () => true, () => false);
   const salary = [item.salaryMin, item.salaryMax].filter(Boolean).map(value => "$" + Number(value).toLocaleString("en-US")).join(" – ");
   const fields = [
     ["Company", item.company], ["Status", item.status], ["Location", item.location],
+    ...(!demo ? [["Source", item.source || "Unknown"]] : []),
     ["Work mode", item.mode], ["Salary (USD)", salary], [item.status === "Saved" ? "Saved" : "Applied", item.date],
     ...(demo ? [] : [["Recruiter", item.contact ? [item.contact.name, item.contact.email].filter(Boolean).join(" · ") : "—"]]),
     ["Follow-up", item.followUp], ...(demo ? [["Interview", item.interviewDate]] : []),
@@ -76,6 +77,7 @@ export function Details({ item, close, edit, remove, demo, schedule, refresh }: 
         ))}
       </ol>
       <div className="mt-5 flex flex-wrap justify-end gap-3">
+        {!demo && <button className="secondary" onClick={duplicate}>Duplicate application</button>}
         <button className="secondary" onClick={remove}>Delete</button>
         <button className="primary" onClick={edit}>Edit application</button>
       </div>
