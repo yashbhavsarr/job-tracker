@@ -1,5 +1,6 @@
 import type { ApplicationFields, ApplicationSummary } from "@/types/application";
 import type { CaptureDraft } from "../applications/quick-capture";
+import { postingIdentity } from "../applications/posting-identity";
 
 export type Provider = "Greenhouse" | "Lever" | "Lever EU";
 export type Board = { provider: Provider; slug: string; name: string };
@@ -59,15 +60,7 @@ export function boardEndpoint(board: Board, descriptions = false) {
 
 export function trackedJob(job: Job, records: ApplicationSummary[]) {
   return records.find(record => record.postingIdentity === job.id) ??
-    records.find(record => {
-      const url = record.url;
-      if (!url) return false;
-      try {
-        const left = new URL(url), right = new URL(job.url);
-        if (left.hostname === "boards.greenhouse.io") left.hostname = "job-boards.greenhouse.io";
-        return left.hostname === right.hostname && left.pathname.replace(/\/$/, "") === right.pathname.replace(/\/$/, "");
-      } catch { return false; }
-    });
+    records.find(record => postingIdentity(record.url ?? "") === job.id);
 }
 
 export function filterJobs(feeds: Feed[], filters: { query: string; location: string; mode: string; days: string; bookmarked: boolean; hideTracked: boolean },

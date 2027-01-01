@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { load } from "./load-ts.mjs";
-const model = load("features/discover/model");
+const model = load("features/discover/model", { "../applications/posting-identity": load("features/applications/posting-identity") });
 const lookup = load("server/job-lookup");
 const { normalizeFeed, retrieveBoard } = load("server/job-discovery", {"../features/discover/model":model,"./job-lookup":lookup});
 const { boardFromLink, boardEndpoint, parseCatalog, catalogStorage, filterJobs, captureJob, trackedJob } = model;
@@ -86,4 +86,11 @@ test("oversized rich Greenhouse feeds retry a lightweight listing once", async (
   assert.deepEqual(calls,[boardEndpoint(gh,true),boardEndpoint(gh,false)]);
   assert.equal(result.jobs[0].description,"");
   assert.equal(result.error,undefined);
+});
+
+test("legacy provider URLs use the same identity as apply and track", () => {
+  const {jobs}=normalizeFeed(lever,[{id:jobId,text:"Engineer",categories:{location:"India"}}]);
+  const prior={id:"previous",url:"https://jobs.eu.lever.co/acme/"+jobId.toUpperCase()+"?ref=old"};
+  assert.equal(trackedJob(jobs[0],[prior]),prior);
+  assert.equal(trackedJob(jobs[0],[{...prior,url:"https://jobs.lever.co/acme/"+jobId}]),undefined);
 });

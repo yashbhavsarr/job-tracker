@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Bookmark, ExternalLink, RefreshCw, Search, Trash2, BriefcaseBusiness } from "lucide-react";
 import { Editor } from "../applications/editor";
+import { ApplyFlow } from "./apply-flow";
 import { ProfileEditor } from "./profile-editor";
 import { MatchDetails } from "./match-details";
 import { rankJobs, savedProfile, type Experience, type Profile } from "./recommendations";
@@ -54,6 +55,7 @@ export function DiscoverWorkspace({ owner, records, today, choices }: { owner: s
   const [loading, startRefresh] = useTransition();
   const [saving, startSave] = useTransition();
   const [selected, setSelected] = useState<Job | null>(null);
+  const [applyJob, setApplyJob] = useState<Job | null>(null);
   const [saveError, setSaveError] = useState("");
   const request = useRef("");
   const locked = useRef(false);
@@ -141,7 +143,7 @@ export function DiscoverWorkspace({ owner, records, today, choices }: { owner: s
   return <div className="space-y-5">
     <header className="flex flex-wrap items-end justify-between gap-3">
       <div><h1 className="text-2xl font-semibold tracking-tight">Discover Jobs</h1>
-        <p className="mt-1 text-sm text-muted">Find open roles from employers you follow and capture them into your tracker.</p></div>
+        <p className="mt-1 text-sm text-muted">Find open roles from employers you follow, apply and track them without retyping the details.</p></div>
       <button className="primary inline-flex items-center gap-2" type="button" onClick={refresh} disabled={loading || !prefs.boards.length}>
         <RefreshCw size={16} aria-hidden className={loading ? "animate-spin" : ""} />{loading ? "Refreshing…" : "Refresh jobs"}
       </button>
@@ -212,13 +214,15 @@ export function DiscoverWorkspace({ owner, records, today, choices }: { owner: s
             <div className="mt-auto flex flex-wrap gap-2 items-center">
               <a className="secondary inline-flex items-center gap-1" href={job.url} target="_blank" rel="noopener noreferrer">View posting <ExternalLink size={14} aria-hidden /></a>
               {tracked ? <Link className="secondary text-brand" href={"/dashboard/applications?application=" + tracked.id}>Tracked · {tracked.status}</Link> :
-                <button className="primary" type="button" onClick={() => capture(job)}>Capture application</button>}
+                <button className="secondary" type="button" onClick={() => capture(job)}>Capture application</button>}
+              {(!tracked || tracked.status === "Saved") && <button className="primary" type="button" onClick={() => setApplyJob(job)}>Apply & track</button>}
             </div>
           </article>;
         })}
       </div>
       {jobs.length > limit && <button type="button" className="secondary" onClick={() => setLimit(current => current + 24)}>Show more jobs</button>}
     </section>
+    {applyJob && <ApplyFlow key={applyJob.id} job={applyJob} tracked={trackedJob(applyJob, records)} today={today} close={() => setApplyJob(null)} refresh={() => router.refresh()} />}
     {selected && <Editor key={selected.id} capture captureDraft={captureJob(selected)} records={records} today={today} demo={false}
       busy={saving} failure={saveError} close={() => { if (!locked.current) setSelected(null); }} save={save} />}
   </div>;

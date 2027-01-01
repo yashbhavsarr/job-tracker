@@ -2,13 +2,14 @@
 import { useSyncExternalStore } from "react";
 import { ApplicationTasks } from "../tasks/application-tasks";
 import { Dialog } from "@/components/dialog";
+import { SubmissionPanel } from "./submission-panel";
 import { compareSchedule, formatOf, scheduleLabel } from "../interviews/model";
 import type { Application } from "@/types/application";
 
 const subscribe = () => () => {};
 
-export function Details({ item, close, edit, remove, demo, schedule, refresh, duplicate }: {
-  duplicate: () => void; demo: boolean; refresh: () => void; schedule: () => void; item: Application; close: () => void; edit: () => void; remove: () => void;
+export function Details({ item, close, edit, remove, demo, schedule, refresh, duplicate, today }: {
+  today: string; duplicate: () => void; demo: boolean; refresh: () => void; schedule: () => void; item: Application; close: () => void; edit: () => void; remove: () => void;
 }) {
   const hydrated = useSyncExternalStore(subscribe, () => true, () => false);
   const salary = salaryRange(item.salaryMin, item.salaryMax, item.currency);
@@ -31,6 +32,10 @@ export function Details({ item, close, edit, remove, demo, schedule, refresh, du
         ))}
       </dl>
       {item.url && /^https?:\/\/[^/@\s]+(?:[/?#]|$)/i.test(item.url) && <a className="mt-4 block wrap-anywhere text-brand underline" href={item.url} target="_blank" rel="noopener noreferrer">{item.url}</a>}
+      {!demo && item.status === "Saved" && item.updatedAt && <div className="mt-5">
+        <SubmissionPanel key={item.id + ":" + item.updatedAt} record={{ id: item.id, status: item.status, updatedAt: item.updatedAt,
+          submittedOn: item.submittedOn ?? null, url: item.url }} today={today} onUpdate={refresh} />
+      </div>}
       {!demo && item.linkedResume && (
         <section className="mt-5 text-sm wrap-anywhere">
           <h3 className="font-semibold">Linked résumé</h3>

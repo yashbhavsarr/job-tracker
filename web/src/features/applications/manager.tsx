@@ -136,7 +136,7 @@ export function ApplicationManager({ records, today, load, mutate, demo = false,
         <Editor records={records} capture={dialog.action === "add" && !!dialog.capture} draft={dialog.action === "add" ? dialog.draft : undefined} item={dialog.action === "edit" ? dialog.item : undefined} close={close} today={today} busy={busy}
           demo={demo} failure={error} save={save} />
       )}
-      {dialog?.action === "detail" && <Details item={dialog.item} close={close} demo={demo}
+      {dialog?.action === "detail" && <Details item={dialog.item} close={close} demo={demo} today={today}
         duplicate={() => {
           const { company, role, location, mode, currency, source, description, salaryMin, salaryMax, url } = dialog.item;
           setDialog({ action: "add", draft: {
