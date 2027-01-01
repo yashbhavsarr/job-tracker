@@ -8,14 +8,17 @@ import { RecruiterSelector } from "../recruiters/selector";
 import { blankApplication } from "./fields";
 import { salaryRange } from "./salary";
 import { Templates } from "./templates";
+import { CapturePanel } from "./capture-panel";
 
-export function Editor({ item, draft, close, today, save, busy, failure, demo }: {
+export function Editor({ item, draft, close, today, save, busy, failure, demo, capture = false }: {
+  capture?: boolean;
   draft?: ApplicationFields; item?: Application; close: () => void; today: string; busy: boolean; failure?: string; demo: boolean;
   save: (fields: ApplicationFields, recruiterId?: string | null, resumeId?: string | null) => void;
 }) {
   const [data, setData] = useState<ApplicationFields>(() => {
     if (draft) return { ...draft, currency: draft.currency ?? "INR" };
     const fields = blankApplication(today);
+    if (capture) fields.status = "Saved";
     if (!demo) fields.source = item?.source ?? "";
     if (item) {
       for (const key of Object.keys(fields) as (keyof ApplicationFields)[]) {
@@ -27,6 +30,7 @@ export function Editor({ item, draft, close, today, save, busy, failure, demo }:
   });
   const [recruiter, setRecruiter] = useState(item?.contact?.id ?? "");
   const [error, setError] = useState("");
+  const [modeConfirmed, setModeConfirmed] = useState(!capture);
 
   const [choices, setChoices] = useState<ResumeChoice[] | null>();
   const [resume, setResume] = useState(item?.linkedResume?.id ?? "");
@@ -50,6 +54,7 @@ export function Editor({ item, draft, close, today, save, busy, failure, demo }:
   function submit(event: FormEvent) {
     event.preventDefault();
     if (!demo && choices === undefined) return;
+    if (capture && !modeConfirmed) return setError("Choose the work mode before saving.");
     if (!data.company.trim() || !data.role.trim()) return setError("Enter a company and job role.");
     if (data.salaryMin && data.salaryMax && Number(data.salaryMin) > Number(data.salaryMax)) {
       return setError("Maximum salary must be at least the minimum salary.");
@@ -72,8 +77,13 @@ export function Editor({ item, draft, close, today, save, busy, failure, demo }:
   }
 
   return (
-    <Dialog title={item ? "Edit application" : "Add application"} close={close}>
-      {!demo && !item && <div className="mb-4 text-sm"><Templates apply={fields => setData(current => ({ ...current, ...fields, currency: "INR" }))} /></div>}
+    <Dialog title={item ? "Edit application" : capture ? "Quick import" : "Add application"} close={close}>
+      {!demo && capture && <CapturePanel busy={busy} apply={fields => {
+        setData(current => ({ ...current, ...fields }));
+        if (fields.mode) setModeConfirmed(true);
+        setError("");
+      }} />}
+      {!demo && !item && !capture && <div className="mb-4 text-sm"><Templates apply={fields => setData(current => ({ ...current, ...fields, currency: "INR" }))} /></div>}
       <form onSubmit={submit}>
         <fieldset disabled={busy} className="grid min-w-0 grid-cols-1 gap-4 text-sm sm:grid-cols-2">
           {input("company", "Company *", "text", true)}
@@ -82,7 +92,12 @@ export function Editor({ item, draft, close, today, save, busy, failure, demo }:
           {!demo && <ResumeSelector choices={choices} selected={resume} change={setResume} />}
           {input("location", "Location")}
           <label>Work mode
-            <select className="field" value={data.mode} onChange={event => change("mode", event.target.value)}>
+            <select className="field" required={capture} value={modeConfirmed ? data.mode : ""} onChange={event => {
+              if (!event.target.value) { setModeConfirmed(false); return; }
+              setModeConfirmed(true);
+              change("mode", event.target.value);
+            }}>
+              {capture && <option value="">Choose work mode</option>}
               {modes.map(mode => <option key={mode}>{mode}</option>)}
             </select>
           </label>
