@@ -24,7 +24,15 @@ jobs:
       - run: npm run lint
       - run: npx next typegen && npx tsc --noEmit
       - name: Local logic tests
-        run: node --test docs/tests/{analytics,application-reliability,auth-authorization,browser-capture,calendar,discovery,interviews,job-lookup,posting-identity,productivity,quick-capture,recruiters,reminders,resumes,salary,tasks}.mjs
+        run: node --test docs/tests/{analytics,application-reliability,auth-authorization,browser-capture,calendar,discovery,interviews,job-lookup,posting-identity,productivity,quick-capture,recommendations,recruiters,reminders,resumes,salary,tasks}.mjs
 
       - name: Browser extension logic tests
         run: node --test ../extension/tests/*.test.mjs
+
+      - name: Production build (fixture settings)
+        run: npm run build
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: https://example.invalid
+          NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_fixture
+          AUTH_RECOVERY_SECRET: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+          NEXT_TELEMETRY_DISABLED: '1'

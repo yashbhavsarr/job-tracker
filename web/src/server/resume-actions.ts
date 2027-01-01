@@ -117,3 +117,18 @@ export async function setDefaultResume(id: string, enabled: boolean): Promise<Re
   revalidatePath("/dashboard", "layout");
   return error ? { error: "The default could not be changed. Check the library and retry." } : {};
 }
+
+/** Authorize an explicit, browser-local text extraction of an existing PDF. */
+export async function resumeExtractionLink(id: string): Promise<{ url?: string; error?: string }> {
+  const context = await session();
+  if (!context) return denied;
+  if (!resumeId.safeParse(id).success) return { error: "Résumé unavailable." };
+  const { client, user } = context;
+  const { data, error } = await client.from("resumes").select("storage_path, size_bytes")
+    .match({ id, user_id: user.id, deleting: false }).maybeSingle();
+  if (error || !data || !ownedPath(data.storage_path, user.id) || typeof data.size_bytes !== "number" ||
+    !Number.isSafeInteger(data.size_bytes) || data.size_bytes < 1 || data.size_bytes > maxBytes) return { error: "Résumé unavailable or too large. Choose a PDF up to 5 MB." };
+  const signed = await client.storage.from(bucket).createSignedUrl(data.storage_path, 60);
+  if (signed.error || !signed.data?.signedUrl) return { error: "Could not retrieve the résumé. Try again." };
+  return { url: signed.data.signedUrl };
+}

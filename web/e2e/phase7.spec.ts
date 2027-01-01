@@ -5,20 +5,22 @@ import { target } from "./target";
 test.describe("Phase 7", () => {
   test.skip(!target, "Requires dedicated local Supabase accounts. See e2e/README.md.");
 
-  function pdf() {
+  function pdf(withText = false) {
     let body = "%PDF-1.7\n";
+    const stream = "BT /F1 18 Tf 20 700 Td (Salesforce Apex LWC SOQL) Tj ET";
     const offsets = [
       "<< /Type /Catalog /Pages 2 0 R >>",
       "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
-      "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] >>",
+      withText ? "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>" : "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] >>",
+      ...(withText ? ["<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>", "<< /Length " + stream.length + " >>\nstream\n" + stream + "\nendstream"] : []),
     ].map((content, index) => {
       const offset = body.length;
       body += (index + 1) + " 0 obj\n" + content + "\nendobj\n";
       return String(offset).padStart(10, "0") + " 00000 n \n";
     });
     const start = body.length;
-    return Buffer.from(body + "xref\n0 4\n0000000000 65535 f \n" + offsets.join("") +
-      "trailer\n<< /Root 1 0 R /Size 4 >>\nstartxref\n" + start + "\n%%EOF\n");
+    return Buffer.from(body + "xref\n0 " + (offsets.length + 1) + "\n0000000000 65535 f \n" + offsets.join("") +
+      "trailer\n<< /Root 1 0 R /Size " + (offsets.length + 1) + " >>\nstartxref\n" + start + "\n%%EOF\n");
   }
 
   const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
@@ -64,6 +66,30 @@ test.describe("Phase 7", () => {
     await row.getByRole("button", { name: "Edit", exact: true }).click();
     await expect(selector(page)).toBeEnabled();
   }
+
+  test("extracts résumé skills only after consent and saves an editable local profile", async ({ page, fixture }) => {
+    await library(page);
+    await upload(page, fixture.name, 1, pdf(true));
+    await expect(card(page, fixture.name)).toBeVisible();
+    await page.goto("/dashboard/discover");
+    const profile = page.getByRole("region", { name: "Recommendation profile" });
+    const extract = profile.getByRole("button", { name: "Extract suggested skills" });
+    const skills = profile.getByRole("textbox", { name: "Confirmed skills (comma-separated)" });
+    await profile.getByRole("combobox", { name: "Résumé version" }).selectOption({ label: fixture.name + " · v1" });
+    await expect(extract).toBeDisabled();
+    await profile.getByRole("checkbox").check();
+    await extract.click();
+    await expect(skills).toHaveValue(/Apex/, { timeout: 30000 });
+    await expect(skills).toHaveValue(/LWC/);
+    await skills.fill("Apex, LWC, SOQL, JavaScript");
+    await profile.getByRole("textbox", { name: "Preferred role" }).fill("Salesforce Developer");
+    await profile.getByRole("button", { name: "Save recommendation profile" }).click();
+    await page.reload();
+    await expect(skills).toHaveValue("Apex, LWC, SOQL, JavaScript");
+    await expect(profile.getByRole("textbox", { name: "Preferred role" })).toHaveValue("Salesforce Developer");
+    await profile.getByRole("button", { name: "Clear profile" }).click();
+    await expect(skills).toHaveValue("");
+  });
 
   test("rejects invalid and oversized PDFs without uploading", async ({ page, fixture }) => {
     await library(page);

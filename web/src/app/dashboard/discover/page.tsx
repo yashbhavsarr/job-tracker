@@ -3,12 +3,13 @@ import { Skeleton } from "@/components/workspace";
 import { Feedback } from "@/features/auth/feedback";
 import { requireUser } from "@/server/auth";
 import { readApplications } from "@/server/applications";
+import { loadResumeChoices } from "@/server/resume-actions";
 import { DiscoverWorkspace } from "@/features/discover/workspace";
 
 async function DiscoverContent() {
-  const [user, data] = await Promise.all([requireUser(), readApplications()]);
+  const [user, data, choices] = await Promise.all([requireUser(), readApplications(), loadResumeChoices()]);
   if (!data) return <Feedback state="error">Could not load your applications. Try again later.</Feedback>;
-  return <DiscoverWorkspace key={user.id} owner={user.id} records={data.records} today={data.today} />;
+  return <DiscoverWorkspace key={user.id} owner={user.id} choices={choices} records={data.records} today={data.today} />;
 }
 
 export default function DiscoverPage() {
