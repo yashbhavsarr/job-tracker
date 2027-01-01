@@ -133,7 +133,7 @@ export function ApplicationManager({ records, today, load, mutate, demo = false,
           quickCapture={() => { setError(""); setSuccess(""); setDialog({ action: "add", capture: true }); }} />
       )}
       {(dialog?.action === "add" || dialog?.action === "edit") && (
-        <Editor capture={dialog.action === "add" && !!dialog.capture} draft={dialog.action === "add" ? dialog.draft : undefined} item={dialog.action === "edit" ? dialog.item : undefined} close={close} today={today} busy={busy}
+        <Editor records={records} capture={dialog.action === "add" && !!dialog.capture} draft={dialog.action === "add" ? dialog.draft : undefined} item={dialog.action === "edit" ? dialog.item : undefined} close={close} today={today} busy={busy}
           demo={demo} failure={error} save={save} />
       )}
       {dialog?.action === "detail" && <Details item={dialog.item} close={close} demo={demo}

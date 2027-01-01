@@ -122,6 +122,28 @@ the frontend, then compare generated types with src/types/database.ts.
 Run docs/tests/productivity.sql on a disposable database and
 `npm run test:e2e:phase9` on the isolated local stack.
 
+## Phase 12.2 duplicate posting protection
+
+Apply [20270101090000_posting_identity.sql](../supabase/migrations/20270101090000_posting_identity.sql)
+**before merging/deploying the dependent frontend**. From `web/`, verify the
+linked project and remote migration list, then inspect `npx supabase db push --remote --dry-run`.
+Only this migration should be pending. Apply with `npx supabase db push --remote`
+after review and verify the generated public types contain the nullable
+`applications.posting_identity` field.
+
+The private trigger derives IDs for supported LinkedIn, Indeed, Greenhouse and
+Lever URL formats. A partial unique index prevents concurrent duplicate writes
+within one account. Other URLs and same-company/role matches are review-only.
+Old rows are not backfilled, merged or removed. An unchanged historical URL
+keeps its null identity; editing the URL may register a known posting ID.
+The UI can warn about historical duplicates using their existing URLs.
+No client may directly set the derived field. The existing transactional save
+RPCs, request retry keys and policies remain unchanged.
+
+Run `docs/tests/posting-identity.sql` on a disposable PostgreSQL database after
+migrations and the private workspace duplicate regression with the local E2E stack.
+Never run fixtures against production.
+
 ## Local setup
 
 Run commands from `web/` with Node.js 22. Use `npm ci` and check `npx supabase --version`.
@@ -157,7 +179,7 @@ tests. The integrity test above checks the initial index count.
 psql -X -v ON_ERROR_STOP=1 -f supabase/migrations/20261225123000_save_application.sql -f docs/tests/save-application.sql
 ```
 
-For the full regression suite, create the migration history table in the disposable cluster and record each applied version. Run the remaining migrations in order, using docs/tests/resumes.sql in place of the resume library migration because that fixture applies it. Run interviews.sql, recruiters.sql, resume-integration.sql, tasks.sql, reminders.sql, productivity.sql and salary.sql from docs/tests after all migrations, followed by hosted-verification.sql against the disposable cluster.
+For the full regression suite, create the migration history table in the disposable cluster and record each applied version. Run the remaining migrations in order, using docs/tests/resumes.sql in place of the resume library migration because that fixture applies it. Run interviews.sql, recruiters.sql, resume-integration.sql, tasks.sql, reminders.sql, productivity.sql, salary.sql and posting-identity.sql from docs/tests after all migrations, followed by hosted-verification.sql against the disposable cluster.
 
 The bootstrap simulates Auth and broad default grants. The migration is the production
 SQL under test. Authorization tests switch to non-superuser client roles and check

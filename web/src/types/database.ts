@@ -118,6 +118,7 @@ export type Database = {
           id: string
           location: string | null
           notes: string | null
+          posting_identity: string | null
           posting_url: string | null
           recruiter_id: string | null
           resume_id: string | null
@@ -143,6 +144,7 @@ export type Database = {
           id?: string
           location?: string | null
           notes?: string | null
+          posting_identity?: string | null
           posting_url?: string | null
           recruiter_id?: string | null
           resume_id?: string | null
@@ -167,6 +169,7 @@ export type Database = {
           id?: string
           location?: string | null
           notes?: string | null
+          posting_identity?: string | null
           posting_url?: string | null
           recruiter_id?: string | null
           resume_id?: string | null

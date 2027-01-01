@@ -87,6 +87,11 @@ export async function mutateApplication(input: ApplicationChange): Promise<Mutat
       revalidatePath("/dashboard", "layout");
       return { error: "This application changed or is unavailable. Reopen it before trying again." };
     }
+    if (code === "23505" && error && typeof error === "object" && "message" in error &&
+      typeof error.message === "string" && error.message.includes("applications_owner_posting_key")) {
+      revalidatePath("/dashboard", "layout");
+      return { error: "This posting is already tracked. Open the existing application and update its status instead." };
+    }
     if (code === "23505") return { error: "An interview is already booked for this round and date. No changes were saved." };
     if (code === "23503" && parsed.data.action === "save" && parsed.data.resumeId) {
       return { error: "Check the selected résumé and recruiter. Only available versions and matching contacts can be linked." };

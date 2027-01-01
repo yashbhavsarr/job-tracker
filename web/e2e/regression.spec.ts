@@ -84,11 +84,12 @@ local.describe("Private workspace regression", () => {
     await button(page, "Quick import").click();
     const draft = dialog(page, "Quick import");
     await field(draft, "Job posting text").fill("Company: " + name + "\nJob title: " + name + "\nLocation: Ahmedabad");
-    await field(draft, "Job link (optional)").fill("https://www.linkedin.com/jobs/view/123");
+    const posting = "https://www.linkedin.com/jobs/view/" + Date.now().toString() + Math.floor(Math.random() * 1000000).toString().padStart(6, "0");
+    await field(draft, "Job link (optional)").fill(posting);
     await button(draft, "Fill application details").click();
     await expect(field(draft, "Company *")).toHaveValue(name);
     await expect(field(draft, "Job role *")).toHaveValue(name);
-    await expect(field(draft, "Posting URL")).toHaveValue("https://www.linkedin.com/jobs/view/123");
+    await expect(field(draft, "Posting URL")).toHaveValue(posting);
     await expect(draft.getByRole("combobox", { name: "Work mode", exact: true })).toHaveValue("");
     await expect(draft.getByRole("combobox", { name: "Status", exact: true })).toHaveValue("Saved");
     await expect(draft.getByRole("combobox", { name: "Source", exact: true })).toHaveValue("LinkedIn");
@@ -100,6 +101,42 @@ local.describe("Private workspace regression", () => {
     expect(row.error).toBeNull();
     expect(row.data).toMatchObject({ status: "saved", source: "LinkedIn" });
     expect((await accounts[1].db.from("applications").select("id").eq("id", row.data!.id)).data).toEqual([]);
+  });
+
+  local("duplicate posting IDs block saves and possible matches require review", async ({ page, fixture }) => {
+    const { name, account: { db, owner } } = fixture;
+    const postingId = Date.now().toString() + Math.floor(Math.random() * 1000000).toString().padStart(6, "0");
+    const url = "https://linkedin.com/jobs/view/" + postingId;
+    const original = await db.rpc("save_application_inr", {
+      p_company: name, p_role: name, p_status: "saved", p_work_mode: "remote",
+      p_date: dateKey(new Date()), p_request_id: crypto.randomUUID(), p_url: url,
+    });
+    expect(original.error).toBeNull();
+    await page.goto("/dashboard/applications");
+    await button(page, "Add application").click();
+    const form = dialog(page, "Add application");
+    await field(form, "Company *").fill(name);
+    await field(form, "Job role *").fill(name);
+    const warning = form.getByRole("region", { name: "Potential duplicate applications" });
+    await expect(warning).toContainText("Possible duplicate application");
+    await expect(button(form, "Save application")).toBeDisabled();
+    await warning.getByRole("checkbox", { name: "This is a separate application" }).check();
+    await expect(button(form, "Save application")).toBeEnabled();
+    await field(form, "Posting URL").fill(url + "?tracking=xyz");
+    await expect(warning).toContainText("This posting is already tracked.");
+    await expect(button(form, "Save application")).toBeDisabled();
+    await expect(warning.getByRole("link")).toHaveAttribute("href", "/dashboard/applications?application=" + original.data);
+    const duplicate = await db.rpc("save_application_inr", {
+      p_company: name, p_role: name + " second", p_status: "saved", p_work_mode: "remote",
+      p_date: dateKey(new Date()), p_request_id: crypto.randomUUID(), p_url: url + "?tracking=xyz",
+    });
+    expect(duplicate.error?.code).toBe("23505");
+    expect((await db.from("applications").select("id").match({ user_id: owner, role: name })).data).toHaveLength(1);
+    await field(form, "Posting URL").fill("https://example.com/careers");
+    await field(form, "Job role *").fill(name + " second");
+    await expect(warning).toHaveCount(0);
+    await button(form, "Save application").click();
+    await expect(form).toHaveCount(0);
   });
 
   local("application CRUD, filters, pipeline, history and account isolation", async ({ page, accounts, fixture }) => {
