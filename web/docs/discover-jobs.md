@@ -1,6 +1,6 @@
 # Discover Jobs
 
-Open Discover Jobs in the authenticated sidebar. Add the employer display name and the public **board homepage** URL (not an individual listing), e.g. `https://job-boards.greenhouse.io/<board-token>` or `https://jobs.lever.co/<site-name>`. The name is your label; verify it when capturing an application. EU Lever boards use `https://jobs.eu.lever.co/<site-name>`.
+Open Discover Jobs in the authenticated sidebar. Job results is the default view; use Employer boards to connect sources, Recommendation profile to edit your preferences, and Job alerts to manage the inbox. Add the employer display name and the public **board homepage** URL (not an individual listing), e.g. `https://job-boards.greenhouse.io/<board-token>` or `https://jobs.lever.co/<site-name>`. The name is your label; verify it when capturing an application. EU Lever boards use `https://jobs.eu.lever.co/<site-name>`.
 
 - Add up to three boards and click Refresh jobs. Each refresh retrieves up to 100 postings per board. Large or truncated feeds are clearly identified; this is not exhaustive job-market search.
 - Filter by keyword, location, known/unknown work mode, recent provider activity or bookmarks. Greenhouse supplies update dates, not necessarily original publish dates. Lever dates and work-mode metadata may be absent. Unknown metadata is never inferred.

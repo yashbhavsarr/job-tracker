@@ -63,6 +63,24 @@ export function trackedJob(job: Job, records: ApplicationSummary[]) {
     records.find(record => postingIdentity(record.url ?? "") === job.id);
 }
 
+// Match complete search terms in any order, ignoring punctuation and case.
+export function searchTerms(value: string) {
+  return value.normalize("NFKC").toLowerCase().match(/[\p{L}\p{N}+#]+/gu) ?? [];
+}
+export function matchesWords(value: string, query: string) {
+  const terms = new Set(searchTerms(value));
+  return searchTerms(query).every(term => terms.has(term));
+}
+
+export function matchesLocation(value: string, query: string) {
+  const canonical = (text: string) => searchTerms(text).map(term => term === "ahmadabad" ? "ahmedabad" : term);
+  const terms = new Set(canonical(value));
+  // These are geographic aliases, not an assumption that remote means worldwide.
+  if (terms.has("ahmedabad")) { terms.add("gujarat"); terms.add("india"); }
+  if (terms.has("gujarat")) terms.add("india");
+  return canonical(query).every(term => terms.has(term));
+}
+
 export function filterJobs(feeds: Feed[], filters: { query: string; location: string; mode: string; days: string; bookmarked: boolean; hideTracked: boolean },
   bookmarks: string[], records: ApplicationSummary[], now: number) {
   const seen = new Set<string>();
@@ -76,8 +94,7 @@ export function filterJobs(feeds: Feed[], filters: { query: string; location: st
   return feeds.flatMap(feed => feed.jobs).filter(job => {
     if (seen.has(job.id)) return false;
     seen.add(job.id);
-    const matches = (value: string, term: string) => value.toLowerCase().includes(term.trim().toLowerCase());
-    if (!matches([job.role, job.company, job.description].join(" "), filters.query) || !matches(job.location, filters.location)) return false;
+    if (!matchesWords([job.role, job.company, job.description].join(" "), filters.query) || !matchesLocation(job.location, filters.location)) return false;
     if (filters.mode && (job.mode ?? "Unknown") !== filters.mode) return false;
     if (filters.days) {
       const date = job.date ? Date.parse(job.date) : NaN;

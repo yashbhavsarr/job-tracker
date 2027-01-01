@@ -1,4 +1,4 @@
-import type { Job } from "./model";
+import { matchesLocation, searchTerms, type Job } from "./model";
 
 // A bounded, editable technical vocabulary; no identity, demographics,
 // salary expectations, or inferred years of experience are used.
@@ -86,6 +86,21 @@ export function experienceOf(role: string): Exclude<Experience, ""> {
   return "Unknown";
 }
 
+const levelWords = new Set(["junior", "jr", "senior", "sr", "lead", "principal", "staff", "entry", "level", "graduate", "fresher", "trainee", "intern", "internship", "mid", "intermediate", "i", "ii", "iii"]);
+const roleWords = (value: string) => searchTerms(value).filter(term => !levelWords.has(term))
+  .map(term => term === "dev" || term === "engineer" || term === "engineering" ? "developer" : term);
+
+export function matchesRole(title: string, preferred: string) {
+  const terms = roleWords(preferred);
+  const actual = new Set(roleWords(title));
+  if (!terms.length) return false;
+  if (terms.every(term => actual.has(term))) return true;
+  // A domain-specific internship/traineeship may omit the developer word.
+  return terms.length > 1 && terms.includes("developer") && experienceOf(title) === "Entry" &&
+    terms.filter(term => term !== "developer").every(term => actual.has(term)) &&
+    [...actual].every(term => terms.includes(term));
+}
+
 export function matchJob(job: Pick<Job, "role" | "description" | "location" | "mode">, profile: Profile) {
   const known = extractSkills(job.role + "\n" + job.description, profile.skills);
   const confirmed = new Set(profile.skills.map(normalize));
@@ -95,19 +110,30 @@ export function matchJob(job: Pick<Job, "role" | "description" | "location" | "m
   // Title-only matches are useful but not sufficient to estimate coverage.
   const score = profile.skills.length && extractSkills(job.description, profile.skills).length && known.length ? Math.round(matched.length / known.length * 100) : null;
   const signals = [
-    { label: "Preferred role", active: !!profile.role, match: !!profile.role && normalize(job.role).includes(normalize(profile.role)) },
-    { label: "Preferred location", active: !!profile.location, match: !!profile.location && !!job.location && normalize(job.location).includes(normalize(profile.location)) },
+    { label: "Preferred role", active: !!profile.role, match: !!profile.role && matchesRole(job.role, profile.role) },
+    { label: "Preferred location", active: !!profile.location, match: !!profile.location && !!job.location && matchesLocation(job.location, profile.location) },
     { label: "Preferred work mode", active: !!profile.mode, match: !!profile.mode && job.mode === profile.mode },
     { label: "Preferred experience", active: !!profile.experience, match: !!profile.experience && experienceOf(job.role) === profile.experience },
   ].filter(signal => signal.active && signal.match).map(signal => signal.label);
-  return { score, matched, unconfirmed, signals, experience: experienceOf(job.role) };
+  const experience = experienceOf(job.role);
+  const roleMatch = signals.includes("Preferred role");
+  const relevant = (profile.role ? roleMatch : matched.length >= 2) &&
+    (!profile.location || signals.includes("Preferred location")) &&
+    (!profile.mode || !job.mode || signals.includes("Preferred work mode")) &&
+    (!profile.experience || experience === "Unknown" || signals.includes("Preferred experience"));
+  // Raw coverage is not a suitability score. A single recognized term may
+  // produce 100% coverage but cannot outrank an explicitly relevant title.
+  const evidence = known.length >= 2 && matched.length >= 2;
+  const priority = relevant ? (evidence ? 3 : 2) : roleMatch ? 1 : 0;
+  return { score, matched, unconfirmed, signals, experience, relevant, evidence, priority };
 }
 
 export function rankJobs(jobs: Job[], profile: Profile, recommendedOnly: boolean, level: Experience) {
   const rows = jobs.map(job => ({ job, match: matchJob(job, profile) }));
   const eligible = rows.filter(({match}) => (!level || match.experience === level) &&
-    (!recommendedOnly || match.matched.length > 0 || match.signals.length > 0));
-  return eligible.sort((a, b) => (b.match.score ?? -1) - (a.match.score ?? -1) ||
+    (!recommendedOnly || match.relevant));
+  return eligible.sort((a, b) => b.match.priority - a.match.priority ||
     b.match.signals.length - a.match.signals.length || b.match.matched.length - a.match.matched.length ||
+    (b.match.score ?? -1) - (a.match.score ?? -1) ||
     (b.job.date ?? "").localeCompare(a.job.date ?? "") || a.job.id.localeCompare(b.job.id));
 }

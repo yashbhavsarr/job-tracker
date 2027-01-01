@@ -10,7 +10,7 @@ JobTrack helps job seekers manage applications, interviews and follow-ups in one
 
 - **Apply & track** — Save or reuse a discovered posting before opening the employer application; confirm actual submission without retyping job details. [Workflow](web/docs/apply-and-track.md).
 
-- **Résumé recommendations** — Review browser-local PDF skill suggestions and rank discovered jobs by transparent skill coverage. [How matching works](web/docs/recommendations.md).
+- **Résumé recommendations** — Review browser-local PDF skill suggestions and rank relevant roles using profile preferences and transparent skill coverage. [How matching works](web/docs/recommendations.md).
 
 - **Discover Jobs** — Follow public Greenhouse and Lever employer boards, refresh and filter openings, bookmark and capture editable applications. [Setup and coverage](web/docs/discover-jobs.md).
 
