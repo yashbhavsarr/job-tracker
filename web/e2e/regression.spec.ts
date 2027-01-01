@@ -106,6 +106,39 @@ local.describe("Private workspace regression", () => {
     expect((await accounts[1].db.from("applications").select("id").eq("id", row.data!.id)).data).toEqual([]);
   });
 
+  local("browser capture requires explicit review and save", async ({ page, fixture }) => {
+    const { name, account: { db, owner } } = fixture;
+    const posting = "https://www.linkedin.com/jobs/view/" + Date.now().toString() + Math.floor(Math.random() * 1000000).toString().padStart(6, "0");
+    await page.addInitScript(({ name, posting }) => {
+      const captureId = "12345678-1234-1234-1234-123456789abc";
+      let pending = true;
+      window.addEventListener("message", event => {
+        if (event.source !== window || event.origin !== location.origin || !event.data) return;
+        if (event.data.type === "JOBTRACK_BROWSER_CAPTURE_ACK" && event.data.captureId === captureId) pending = false;
+        if (event.data.type === "JOBTRACK_BROWSER_CAPTURE_REQUEST" && pending) {
+          window.postMessage({ type: "JOBTRACK_BROWSER_CAPTURE_RESPONSE", nonce: event.data.nonce, captureId,
+            payload: { url: posting, company: name, role: name, location: "Ahmedabad", mode: "", description: "Apex and LWC" } }, location.origin);
+        }
+      });
+    }, { name, posting });
+    await page.goto("/dashboard/applications?capture=1");
+    const draft = dialog(page, "Quick import");
+    await expect(draft.getByText("Browser capture ready")).toBeVisible();
+    await expect(field(draft, "Company *")).toHaveValue("");
+    expect((await db.from("applications").select("id").match({ user_id: owner, role: name })).data).toEqual([]);
+    await button(draft, "Use browser capture").click();
+    await expect(field(draft, "Company *")).toHaveValue(name);
+    await expect(field(draft, "Job role *")).toHaveValue(name);
+    await expect(field(draft, "Posting URL")).toHaveValue(posting);
+    await expect(draft.getByRole("combobox", { name: "Status", exact: true })).toHaveValue("Saved");
+    await draft.getByRole("combobox", { name: "Work mode", exact: true }).selectOption("Hybrid");
+    await button(draft, "Save application").click();
+    await expect(draft).toHaveCount(0);
+    const result = await db.from("applications").select("status,source").match({ user_id: owner, role: name }).single();
+    expect(result.error).toBeNull();
+    expect(result.data).toMatchObject({ status: "saved", source: "LinkedIn" });
+  });
+
   local("duplicate posting IDs block saves and possible matches require review", async ({ page, fixture }) => {
     const { name, account: { db, owner } } = fixture;
     const postingId = Date.now().toString() + Math.floor(Math.random() * 1000000).toString().padStart(6, "0");

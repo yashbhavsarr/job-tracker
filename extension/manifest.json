@@ -1,0 +1,31 @@
+{
+  "manifest_version": 3,
+  "name": "JobTrack – Job Capture",
+  "version": "0.1.0",
+  "description": "Capture a job you are viewing into your JobTrack application draft.",
+  "permissions": [
+    "activeTab",
+    "scripting",
+    "storage"
+  ],
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Capture to JobTrack"
+  },
+  "background": {
+    "service_worker": "service-worker.js",
+    "type": "module"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://jobtrack-v2-one.vercel.app/dashboard/*"
+      ],
+      "js": [
+        "bridge.js"
+      ],
+      "run_at": "document_start",
+      "all_frames": false
+    }
+  ]
+}
