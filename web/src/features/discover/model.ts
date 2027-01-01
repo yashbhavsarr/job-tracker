@@ -52,8 +52,8 @@ export function catalogStorage(raw: string) {
   } catch { return { boards: [], bookmarks: [] }; }
 }
 
-export function boardEndpoint(board: Board) {
-  return board.provider === "Greenhouse" ? "https://boards-api.greenhouse.io/v1/boards/" + board.slug + "/jobs" :
+export function boardEndpoint(board: Board, descriptions = false) {
+  return board.provider === "Greenhouse" ? "https://boards-api.greenhouse.io/v1/boards/" + board.slug + "/jobs" + (descriptions ? "?content=true" : "") :
     "https://" + (board.provider === "Lever EU" ? "api.eu.lever.co" : "api.lever.co") + "/v0/postings/" + board.slug + "?mode=json&limit=100";
 }
 

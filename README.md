@@ -6,6 +6,8 @@ JobTrack helps job seekers manage applications, interviews and follow-ups in one
 
 ## Workspace
 
+- **Résumé recommendations** — Review browser-local PDF skill suggestions and rank discovered jobs by transparent skill coverage. [How matching works](web/docs/recommendations.md).
+
 - **Discover Jobs** — Follow public Greenhouse and Lever employer boards, refresh and filter openings, bookmark and capture editable applications. [Setup and coverage](web/docs/discover-jobs.md).
 
 - **Applications and pipeline** — Search, filter, sort and move cards across seven stages. Quick import from pasted posting text or supported Greenhouse/Lever links, detect duplicate posting IDs and review possible matches, reuse templates, link recruiters and résumé versions, and review status history.
@@ -65,7 +67,7 @@ Run from `web/`. GitHub Actions runs the first three checks on pushes and pull r
 ```sh
 npm run lint
 npx next typegen && npx tsc --noEmit
-node --test docs/tests/{analytics,application-reliability,auth-authorization,browser-capture,calendar,discovery,interviews,job-lookup,posting-identity,productivity,quick-capture,recruiters,reminders,resumes,salary,tasks}.mjs
+node --test docs/tests/{analytics,application-reliability,auth-authorization,browser-capture,calendar,discovery,interviews,job-lookup,posting-identity,productivity,quick-capture,recommendations,recruiters,reminders,resumes,salary,tasks}.mjs
 npm run build
 node --test ../extension/tests/*.test.mjs
 ```

@@ -9,7 +9,7 @@ const gh = { provider:"Greenhouse", slug:"acme", name:"Acme" };
 const lever = { provider:"Lever EU", slug:"acme", name:"Acme EU" };
 const jobId = "12345678-1234-1234-1234-123456789abc";
 const payload = { jobs: [{ id:123, title:"Salesforce Developer", location:{name:"Ahmedabad"}, updated_at:"2026-12-30T12:00:00Z",
-  absolute_url:"http://127.0.0.1/admin", salary:1000000 }, { id:123, title:"Duplicate" }, { id:"../admin", title:"Invalid"}] };
+  absolute_url:"http://127.0.0.1/admin", content:"<p>Apex and LWC</p>", salary:1000000 }, { id:123, title:"Duplicate" }, { id:"../admin", title:"Invalid"}] };
 const json = value => Response.json(value);
 test("only known HTTPS employer board URLs and strictly bounded catalogs", () => {
   assert.deepEqual(boardFromLink("https://boards.greenhouse.io/acme?tracking=1", "Acme"),gh);
@@ -32,6 +32,7 @@ test("normalizes feeds, ignores arbitrary supplied links, salary, and duplicate 
   assert.equal(job.url,"https://job-boards.greenhouse.io/acme/jobs/123");
   assert.equal(job.id,"greenhouse:acme:123");
   assert.equal(job.mode,undefined);
+  assert.equal(job.description,"Apex and LWC");
   assert.equal(job.dateKind,"Updated");
   assert.equal("salary" in job,false);
   const l = normalizeFeed(lever,[{id:jobId,text:"Engineer",categories:{location:"India"},workplaceType:"remote",descriptionPlain:"Apex",createdAt:Date.parse("2026-12-30T12:00:00Z"),
@@ -57,7 +58,7 @@ test("filters by keyword, location, mode, activity, bookmark and tracking", () =
 });
 test("bounded fetch only contacts fixed public endpoints, isolates failures and limits results", async () => {
   const feed=await retrieveBoard(gh,async (url,options)=>{
-    assert.equal(url,boardEndpoint(gh)); assert.equal(options.redirect,"error"); assert.equal(options.credentials,"omit"); assert.ok(options.signal instanceof AbortSignal);
+    assert.equal(url,boardEndpoint(gh,true)); assert.equal(options.redirect,"error"); assert.equal(options.credentials,"omit"); assert.ok(options.signal instanceof AbortSignal);
     return json(payload);
   });
   assert.equal(feed.jobs.length,1);
@@ -73,4 +74,16 @@ test("bounded fetch only contacts fixed public endpoints, isolates failures and 
   let called=false;
   await assert.rejects(()=>retrieveBoard({...gh,slug:"../admin"},async()=>{called=true;return json(payload);}));
   assert.equal(called,false);
+});
+
+test("oversized rich Greenhouse feeds retry a lightweight listing once", async () => {
+  const calls=[];
+  const result=await retrieveBoard(gh,async url=>{
+    calls.push(url);
+    return calls.length===1 ? new Response("{}",{headers:{"content-type":"application/json","content-length":"3000000"}}) :
+      json({jobs:[{id:123,title:"Engineer"}]});
+  });
+  assert.deepEqual(calls,[boardEndpoint(gh,true),boardEndpoint(gh,false)]);
+  assert.equal(result.jobs[0].description,"");
+  assert.equal(result.error,undefined);
 });
