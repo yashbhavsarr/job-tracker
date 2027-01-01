@@ -13,7 +13,7 @@
 | 14 | Discover Jobs workspace | Opt-in browser-local employer catalog with public Greenhouse and Lever feeds, search, location, work mode and freshness filters, bookmarks and editable capture; deduplication, bounded refresh and rate limits. Ashby evaluated but deferred until durable posting identity support. [Guide](discover-jobs.md). |
 | 15 | Résumé profile and recommendations | Select a private résumé and explicitly consent to browser-local PDF.js extraction; editable skills/roles/location/work mode/experience, transparent recognized skill coverage and preference signals; unscored missing descriptions. [Guide](recommendations.md). No external AI transfer, invented hiring probabilities or salary guesses |
 | 16 | Apply and track | Create or reuse Saved from a discovered posting, open original employer application, explicitly confirm actual submission from Discover or Applications; date/history and duplicate protection. [Guide](apply-and-track.md). No automated external submission or extension confirmation detection. |
-| 17 | Personal job alerts | On-demand refresh first, opt-in digest and scheduled refresh only within verified free quotas; deduplication, snooze, preferences, error/freshness state; no spam |
+| 17 | Personal job alerts | Opt-in browser-local alerts on explicit board refresh, skill/role criteria, digest, unread counts, read/snooze/dismiss, bounded deduplication, provider failure and freshness. [Guide](job-alerts.md). Scheduled and email delivery deferred until verified free quotas and infrastructure. |
 | 18 | Final release | Full local logic, SQL and browser regression, isolation, responsive UX, accessibility, preview and production smoke gates; update documentation and tag only with maintainer approval |
 
 ## Design rules

@@ -7,6 +7,7 @@ import { Bell, BriefcaseBusiness, ChevronRight, ListChecks, Menu, PanelLeftClose
 import { Brand } from "@/components/links";
 import ThemeToggle from "@/components/theme-toggle";
 import { ApplicationFiltersProvider } from "../applications/filters";
+import { JobAlertBadge } from "../discover/alert-centre";
 import { navigation, overview } from "./navigation";
 
 const control = "grid size-10 place-items-center rounded-xl text-muted hover:bg-paper hover:text-ink";
@@ -29,8 +30,8 @@ function workspaceLinks(authenticated: boolean) {
   return links;
 }
 
-function Navigation({ authenticated, collapsed = false, onNavigate }: {
-  authenticated: boolean; collapsed?: boolean; onNavigate?: () => void;
+function Navigation({ authenticated, collapsed = false, onNavigate, owner }: {
+  authenticated: boolean; collapsed?: boolean; onNavigate?: () => void; owner?: string;
 }) {
   const path = usePathname();
   return (
@@ -53,6 +54,7 @@ function Navigation({ authenticated, collapsed = false, onNavigate }: {
         >
           <Icon size={20} className="shrink-0" />
           <span className={collapsed ? "sr-only" : ""}>{label}</span>
+          {label === "Discover Jobs" && owner && !collapsed && <JobAlertBadge owner={owner} />}
         </Link>
       ))}
     </nav>
@@ -92,7 +94,7 @@ function Breadcrumbs({ authenticated }: { authenticated: boolean }) {
   );
 }
 
-export function Workspace({ children, accountMenu, notifications }: { children: ReactNode; accountMenu?: ReactNode; notifications?: ReactNode }) {
+export function Workspace({ children, accountMenu, notifications, owner }: { children: ReactNode; accountMenu?: ReactNode; notifications?: ReactNode; owner?: string }) {
   const authenticated = !!accountMenu;
   const [collapsed, setCollapsed] = useState(false);
   const drawer = useRef<HTMLDialogElement>(null);
@@ -105,7 +107,7 @@ export function Workspace({ children, accountMenu, notifications }: { children: 
         <div className="flex h-16 items-center overflow-hidden border-b border-line px-[18px]">
           <Brand href="/" compact={collapsed} />
         </div>
-        <Navigation authenticated={authenticated} collapsed={collapsed} />
+        <Navigation authenticated={authenticated} collapsed={collapsed} owner={owner} />
       </aside>
       <dialog ref={drawer} aria-label="Workspace navigation" onClick={event => {
         if (event.target === drawer.current) close();
@@ -115,7 +117,7 @@ export function Workspace({ children, accountMenu, notifications }: { children: 
             <Brand href="/" />
             <button className={control} aria-label="Close navigation" onClick={close}><X size={20} /></button>
           </div>
-          <Navigation authenticated={authenticated} onNavigate={close} />
+          <Navigation authenticated={authenticated} onNavigate={close} owner={owner} />
         </div>
       </dialog>
       <div className="min-w-0 flex-1">

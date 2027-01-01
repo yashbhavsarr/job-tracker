@@ -6,6 +6,9 @@ import { useRouter } from "next/navigation";
 import { Bookmark, ExternalLink, RefreshCw, Search, Trash2, BriefcaseBusiness } from "lucide-react";
 import { Editor } from "../applications/editor";
 import { ApplyFlow } from "./apply-flow";
+import { AlertCentre } from "./alert-centre";
+import { useAlertStorage } from "./alert-storage";
+import { mergeAlertScan } from "./alerts";
 import { ProfileEditor } from "./profile-editor";
 import { MatchDetails } from "./match-details";
 import { rankJobs, savedProfile, type Experience, type Profile } from "./recommendations";
@@ -39,6 +42,7 @@ export function DiscoverWorkspace({ owner, records, today, choices }: { owner: s
     try { return localStorage.getItem(profileKey) ?? "{}"; } catch { return "{}"; }
   }, empty);
   const profile = useMemo(() => savedProfile(profileRaw), [profileRaw]);
+  const alerts = useAlertStorage(owner);
   const hasProfile = !!(profile.skills.length || profile.role || profile.location || profile.mode || profile.experience);
   const [recommendedOnly, setRecommendedOnly] = useState(false);
   const [level, setLevel] = useState<Experience>("");
@@ -59,6 +63,7 @@ export function DiscoverWorkspace({ owner, records, today, choices }: { owner: s
   const [saveError, setSaveError] = useState("");
   const request = useRef("");
   const locked = useRef(false);
+  const refreshLocked = useRef(false);
   const filtered = useMemo(() => filterJobs(feeds.filter(feed => prefs.boards.some(board => boardKey(board) === boardKey(feed.board))),
     filters, prefs.bookmarks, records, refreshedAt), [feeds, prefs, filters, records, refreshedAt]);
   const jobs = useMemo(() => {
@@ -103,16 +108,29 @@ export function DiscoverWorkspace({ owner, records, today, choices }: { owner: s
     setFeeds(current => current.filter(feed => boardKey(feed.board) !== key));
   }
   function refresh() {
-    if (loading || !prefs.boards.length) return;
+    if (refreshLocked.current || loading || !prefs.boards.length) return;
+    refreshLocked.current = true;
     setError(""); setNotice("");
+    const requested = prefs.boards;
+    const updateAlerts = (result: Feed[], failed = false) => alerts.update(current => {
+      if (!current.preferences.enabled) return current;
+      // Preferences and selected boards may have changed in another tab
+      // during the request; match against the current browser settings.
+      const catalog = catalogStorage(localStorage.getItem(storageKey) ?? "{}");
+      const active = requested.filter(board => catalog.boards.some(item => boardKey(item) === boardKey(board)));
+      const latestProfile = savedProfile(localStorage.getItem(profileKey) ?? "{}");
+      return mergeAlertScan(current, result, active, latestProfile, records, Date.now(), failed);
+    });
     startRefresh(async () => {
       try {
-        const result = await discoverJobs(prefs.boards);
-        if (result.error) { setError(result.error); return; }
+        const result = await discoverJobs(requested);
+        if (result.error) { setError(result.error); await updateAlerts([], true); return; }
         setFeeds(result.feeds);
         setRefreshedAt(Date.now());
         setLimit(24);
-      } catch { setError("Could not refresh jobs. Try again later."); }
+        await updateAlerts(result.feeds);
+      } catch { setError("Could not refresh jobs. Try again later."); await updateAlerts([], true); }
+      finally { refreshLocked.current = false; }
     });
   }
   function bookmark(job: Job) {
@@ -148,6 +166,8 @@ export function DiscoverWorkspace({ owner, records, today, choices }: { owner: s
         <RefreshCw size={16} aria-hidden className={loading ? "animate-spin" : ""} />{loading ? "Refreshing…" : "Refresh jobs"}
       </button>
     </header>
+    <AlertCentre state={alerts.state} error={alerts.error} update={alerts.update} profile={profile} boards={prefs.boards}
+      feeds={feeds} records={records} loading={loading} refresh={refresh} apply={setApplyJob} />
     {profileNotice && <p role="status" className="text-sm text-muted">{profileNotice}</p>}
     <ProfileEditor key={profileRaw} profile={profile} choices={choices} persist={next => saveProfile(next)} clear={() => saveProfile()} />
     <section className="rounded-card border border-line bg-panel p-4 sm:p-5 space-y-3" aria-label="Employer boards">

@@ -6,6 +6,8 @@ JobTrack helps job seekers manage applications, interviews and follow-ups in one
 
 ## Workspace
 
+- **Personalized job alerts** — Opt in to a local inbox of new matching postings when refreshing employer boards, with a digest, unread counts, snoozing and deduplication. [Alerts guide](web/docs/job-alerts.md).
+
 - **Apply & track** — Save or reuse a discovered posting before opening the employer application; confirm actual submission without retyping job details. [Workflow](web/docs/apply-and-track.md).
 
 - **Résumé recommendations** — Review browser-local PDF skill suggestions and rank discovered jobs by transparent skill coverage. [How matching works](web/docs/recommendations.md).
@@ -69,7 +71,7 @@ Run from `web/`. GitHub Actions runs the first three checks on pushes and pull r
 ```sh
 npm run lint
 npx next typegen && npx tsc --noEmit
-node --test docs/tests/{analytics,application-reliability,apply-tracking,auth-authorization,browser-capture,calendar,discovery,interviews,job-lookup,posting-identity,productivity,quick-capture,recommendations,recruiters,reminders,resumes,salary,tasks}.mjs
+node --test docs/tests/{analytics,application-reliability,apply-tracking,auth-authorization,browser-capture,calendar,discovery,interviews,job-alerts,job-lookup,posting-identity,productivity,quick-capture,recommendations,recruiters,reminders,resumes,salary,tasks}.mjs
 npm run build
 node --test ../extension/tests/*.test.mjs
 ```
