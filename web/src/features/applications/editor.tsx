@@ -91,9 +91,10 @@ export function Editor({ item, draft, close, today, save, busy, failure, demo, r
 
   return (
     <Dialog title={item ? "Edit application" : capture ? "Quick import" : "Add application"} close={close}>
-      {!demo && capture && <CapturePanel busy={busy} apply={fields => {
+      {!demo && capture && <CapturePanel busy={busy} apply={(fields, fetched) => {
         setData(current => ({ ...current, ...fields }));
         if (fields.mode) setModeConfirmed(true);
+        else if (fetched) setModeConfirmed(false);
         setError("");
       }} />}
       {!demo && !item && !capture && <div className="mb-4 text-sm"><Templates apply={fields => setData(current => ({ ...current, ...fields, currency: "INR" }))} /></div>}

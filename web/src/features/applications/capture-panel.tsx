@@ -1,15 +1,25 @@
-import { useState } from "react";
+import { useState, useTransition } from "react";
 import { captureLimit, parseJobCapture, postingUrl, type CaptureDraft } from "./quick-capture";
+import { lookupJobPosting } from "@/server/job-lookup-actions";
+import type { LookupResult } from "@/server/job-lookup";
 
-export function CapturePanel({ busy, apply }: { busy: boolean; apply: (fields: CaptureDraft) => void }) {
+export function CapturePanel({ busy, apply }: { busy: boolean; apply: (fields: CaptureDraft, fetched?: boolean) => void }) {
   const [text, setText] = useState("");
   const [url, setUrl] = useState("");
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
+  const [preview, setPreview] = useState<Extract<LookupResult, { ok: true }> | null>(null);
+  const [loading, startLookup] = useTransition();
+  const disabled = busy || loading;
 
-  function fill() {
+  function resetFeedback() {
+    setPreview(null);
     setError("");
     setMessage("");
+  }
+
+  function fill() {
+    resetFeedback();
     if (url.trim() && !postingUrl(url)) {
       setError("Enter a valid HTTP or HTTPS job link without credentials.");
       return;
@@ -23,18 +33,48 @@ export function CapturePanel({ busy, apply }: { busy: boolean; apply: (fields: C
     setMessage("Draft filled where possible. Review the details and choose Saved or Applied before saving.");
   }
 
+  function fetchDetails() {
+    resetFeedback();
+    const link = url.trim() || parseJobCapture(text).url || "";
+    if (!postingUrl(link)) {
+      setError("Paste a valid individual job posting link first.");
+      return;
+    }
+    startLookup(async () => {
+      try {
+        const result = await lookupJobPosting(link);
+        if (result.ok) setPreview(result);
+        else setError(result.error);
+      } catch {
+        setError("Could not retrieve the posting. Paste its text instead.");
+      }
+    });
+  }
+
   return (
     <section className="mb-4 space-y-3 rounded-xl border border-line bg-paper p-4 text-sm">
-      <p>Paste a job posting or link. Recognized labels such as Company, Job title, Location and Work mode fill the draft. A link alone does not fetch the posting.</p>
-      <label className="block">Job posting text
-        <textarea className="field" rows={4} maxLength={captureLimit} value={text} disabled={busy}
-          onChange={event => setText(event.target.value)} placeholder={"Company: Example\nJob title: Developer\nLocation: Ahmedabad\nWork mode: Hybrid"} />
-      </label>
+      <p>Fetch details from individual Greenhouse and Lever job links. For other websites, paste the posting text or save its link manually.</p>
       <label className="block">Job link (optional)
-        <input className="field" type="url" maxLength={2048} value={url} disabled={busy}
-          onChange={event => setUrl(event.target.value)} placeholder="https://…" />
+        <input className="field" type="url" maxLength={2048} value={url} disabled={disabled}
+          onChange={event => { setUrl(event.target.value); resetFeedback(); }} placeholder="https://…" />
       </label>
-      <button type="button" className="secondary" disabled={busy} onClick={fill}>Fill application details</button>
+      <button type="button" className="primary" disabled={disabled} onClick={fetchDetails}>Fetch job details</button>
+      {loading && <p role="status">Retrieving posting…</p>}
+      {preview && <section className="space-y-2 rounded-xl border border-line bg-panel p-3" aria-label="Fetched job details">
+        <p className="font-semibold wrap-anywhere">{preview.fields.role}</p>
+        <p className="wrap-anywhere">{preview.fields.company}{preview.companyIsBoardName ? " (board name — verify employer)" : ""}</p>
+        <p className="text-muted wrap-anywhere">{[preview.fields.location || "Location not supplied", preview.fields.mode || "Work mode not supplied", preview.provider].join(" · ")}</p>
+        <button type="button" className="secondary" disabled={disabled} onClick={() => {
+          apply(preview.fields, true);
+          setPreview(null);
+          setMessage("Posting imported. Review the employer, description and work mode before saving.");
+        }}>Use fetched details</button>
+      </section>}
+      <label className="block">Job posting text
+        <textarea className="field" rows={4} maxLength={captureLimit} value={text} disabled={disabled}
+          onChange={event => { setText(event.target.value); resetFeedback(); }} placeholder={"Company: Example\nJob title: Developer\nLocation: Ahmedabad\nWork mode: Hybrid"} />
+      </label>
+      <button type="button" className="secondary" disabled={disabled} onClick={fill}>Fill application details</button>
       {error && <p role="alert">{error}</p>}
       {message && <p role="status">{message}</p>}
     </section>
