@@ -71,7 +71,7 @@ test.describe("Phase 7", () => {
     await library(page);
     await upload(page, fixture.name, 1, pdf(true));
     await expect(card(page, fixture.name)).toBeVisible();
-    await page.goto("/dashboard/discover");
+    await page.goto("/dashboard/discover#recommendation-profile");
     const profile = page.getByRole("region", { name: "Recommendation profile" });
     const extract = profile.getByRole("button", { name: "Extract suggested skills" });
     const skills = profile.getByRole("textbox", { name: "Confirmed skills (comma-separated)" });

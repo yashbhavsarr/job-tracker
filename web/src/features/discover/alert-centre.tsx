@@ -4,7 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { Bell, ExternalLink } from "lucide-react";
 import type { ApplicationSummary } from "@/types/application";
-import { alertLimit, alertPosting, changeAlerts, thresholds, trackedAlert, unreadAlerts, type AlertAction, type AlertPreferences, type AlertState } from "./alerts";
+import { alertLimit, alertPosting, changeAlerts, reviewAlerts, thresholds, trackedAlert, unreadAlerts, type AlertAction, type AlertPreferences, type AlertState } from "./alerts";
 import { useAlertClock, useAlertStorage } from "./alert-storage";
 import { boardKey, type Board, type Feed, type Job } from "./model";
 import type { Profile } from "./recommendations";
@@ -26,20 +26,25 @@ export function AlertCentre({ state, error, update, profile, boards, feeds, reco
   loading: boolean; refresh: () => void; apply: (job: Job) => void;
 }) {
   const now = useAlertClock();
-  const [view, setView] = useState<"all" | "unread" | "snoozed">("unread");
+  const [view, setView] = useState<"all" | "unread" | "snoozed" | "review">("unread");
   const [limit, setLimit] = useState(10);
   const [confirmClear, setConfirmClear] = useState(false);
   const hasProfile = !!(profile.skills.length || profile.role);
   const unread = unreadAlerts(state, now);
-  const snoozed = state.alerts.filter(alert => alert.snoozedUntil > now).length;
-  const visible = state.alerts.filter(alert => view === "snoozed" ? alert.snoozedUntil > now :
-    alert.snoozedUntil <= now && (view === "all" || !alert.read));
+  const snoozed = state.alerts.filter(alert => !alert.review && alert.snoozedUntil > now).length;
+  const review = state.alerts.filter(alert => alert.review).length;
+  const visible = state.alerts.filter(alert => view === "review" ? alert.review : !alert.review && (view === "snoozed" ? alert.snoozedUntil > now :
+    alert.snoozedUntil <= now && (view === "all" || !alert.read)));
   const selected = new Set(boards.map(boardKey));
   const current = new Map(feeds.filter(feed => !feed.error && selected.has(boardKey(feed.board)))
     .flatMap(feed => feed.jobs.map(job => [job.id, job] as const)));
 
   function preference<K extends keyof AlertPreferences>(key: K, value: AlertPreferences[K]) {
-    void update(current => ({ ...current, preferences: { ...current.preferences, [key]: value } }));
+    void update(current => {
+      if (current.preferences[key] === value) return current;
+      const next = { ...current, preferences: { ...current.preferences, [key]: value } };
+      return key === "enabled" ? next : reviewAlerts(next);
+    });
   }
   function dispatch(action: AlertAction) {
     return update(current => changeAlerts(current, action, Date.now()));
@@ -88,13 +93,14 @@ export function AlertCentre({ state, error, update, profile, boards, feeds, reco
     {!state.preferences.enabled && state.alerts.length > 0 && <p className="text-xs text-muted">Alerts are paused. Your existing inbox is still available.</p>}
     <div className="flex flex-wrap items-center justify-between gap-2">
       <div className="flex flex-wrap gap-2" aria-label="Alert filter">
-        {([["unread", "Unread (" + unread + ")"], ["all", "All active"], ["snoozed", "Snoozed (" + snoozed + ")"]] as const).map(([value, label]) =>
+        {([["unread", "Unread (" + unread + ")"], ["all", "All active"], ["snoozed", "Snoozed (" + snoozed + ")"], ["review", "Review (" + review + ")"]] as const).map(([value, label]) =>
           <button key={value} type="button" className={view === value ? "primary" : "secondary"} aria-pressed={view === value}
             onClick={() => { setView(value); setLimit(10); }}>{label}</button>)}
       </div>
       <button className="text-sm text-brand underline disabled:opacity-50" type="button" disabled={!unread} onClick={() => void dispatch({ type: "read-all" })}>Mark all read</button>
     </div>
-    {!visible.length && <p className="py-3 text-center text-sm text-muted">{view === "snoozed" ? "No snoozed alerts." : view === "unread" ? "No unread job alerts." : "No active job alerts."}</p>}
+    {review > 0 && <p className="rounded-lg bg-paper p-3 text-sm text-muted">Older or nonmatching alerts are kept in Review, not counted as unread. Refresh jobs to recheck available postings.</p>}
+    {!visible.length && <p className="py-3 text-center text-sm text-muted">{view === "review" ? "No alerts awaiting review." : view === "snoozed" ? "No snoozed alerts." : view === "unread" ? "No unread job alerts." : "No active job alerts."}</p>}
     {visible.length > 0 && <ul className="divide-y divide-line">
       {visible.slice(0, limit).map(alert => {
         const posting = alertPosting(alert.id);
@@ -106,17 +112,17 @@ export function AlertCentre({ state, error, update, profile, boards, feeds, reco
               <h3 className="font-semibold wrap-anywhere">{alert.role}</h3>
               <p className="text-muted wrap-anywhere">{alert.location || "Location unknown"} · {alert.mode || "Work mode unknown"}</p>
             </div>
-            <span className="self-start rounded-lg bg-paper px-2 py-1 text-xs text-muted">{alert.score === null ? "Role match" : alert.score + "% skill coverage"}</span>
+            <span className="self-start rounded-lg bg-paper px-2 py-1 text-xs text-muted">{alert.review ? "Needs review" : alert.score === null ? "Role match" : alert.score + "% skill coverage"}</span>
           </div>
-          <p className="text-xs text-muted">{alert.matched ? alert.matched + " matched skills" + (alert.signals.length ? " · " : "") : ""}{alert.signals.join(" · ")}</p>
+          {!alert.review && <p className="text-xs text-muted">{alert.matched ? alert.matched + " matched skills" + (alert.signals.length ? " · " : "") : ""}{alert.signals.join(" · ")}</p>}
           <p className="text-xs text-muted">First found {formatTime(alert.firstSeen)} · Last seen {formatTime(alert.lastSeen)}{!selected.has(alert.board) ? " · Board removed" : !job ? " · Refresh to check availability" : ""}</p>
           {alert.snoozedUntil > now && <p className="text-xs text-muted">Snoozed until {formatTime(alert.snoozedUntil)}</p>}
           <div className="flex flex-wrap items-center gap-2">
             {posting && <a className="secondary inline-flex items-center gap-1" href={posting.url} target="_blank" rel="noopener noreferrer">View posting <ExternalLink size={14} aria-hidden /></a>}
             {tracked ? <Link className="secondary" href={"/dashboard/applications?application=" + tracked.id}>Tracked · {tracked.status}</Link> :
-              job && <button className="secondary" type="button" onClick={() => { void dispatch({ type: "read", id: alert.id }); apply(job); }}>Apply &amp; track</button>}
-            <button className="text-brand underline" type="button" onClick={() => void dispatch({ type: alert.read ? "unread" : "read", id: alert.id })}>{alert.read ? "Mark unread" : "Mark read"}</button>
-            <button className="text-brand underline" type="button" onClick={() => void dispatch({ type: alert.snoozedUntil > now ? "unsnooze" : "snooze", id: alert.id })}>{alert.snoozedUntil > now ? "Unsnooze" : "Snooze 1 day"}</button>
+              job && !alert.review && <button className="secondary" type="button" onClick={() => { void dispatch({ type: "read", id: alert.id }); apply(job); }}>Apply &amp; track</button>}
+            {!alert.review && <button className="text-brand underline" type="button" onClick={() => void dispatch({ type: alert.read ? "unread" : "read", id: alert.id })}>{alert.read ? "Mark unread" : "Mark read"}</button>}
+            {!alert.review && <button className="text-brand underline" type="button" onClick={() => void dispatch({ type: alert.snoozedUntil > now ? "unsnooze" : "snooze", id: alert.id })}>{alert.snoozedUntil > now ? "Unsnooze" : "Snooze 1 day"}</button>}
             <button className="text-brand underline" type="button" onClick={() => void dispatch({ type: "dismiss", id: alert.id })}>Dismiss</button>
           </div>
         </li>;
@@ -124,7 +130,7 @@ export function AlertCentre({ state, error, update, profile, boards, feeds, reco
     </ul>}
     {visible.length > limit && <button className="secondary" type="button" onClick={() => setLimit(n => n + 10)}>Show more alerts</button>}
     <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line pt-3 text-xs text-muted">
-      <p>{state.alerts.length}/{alertLimit} retained · First found is not the original publication date. Scores reflect the profile at discovery.</p>
+      <p>{state.alerts.length}/{alertLimit} retained · First found is not the original publication date. Scores are rechecked against your profile on refresh.</p>
       {confirmClear ? <div className="flex items-center flex-wrap gap-2"><span>Clear inbox and duplicate history?</span>
         <button className="secondary" type="button" onClick={() => setConfirmClear(false)}>Cancel</button>
         <button className="secondary" type="button" onClick={async () => { if (await dispatch({ type: "clear" })) setConfirmClear(false); }}>Confirm clear</button></div> :

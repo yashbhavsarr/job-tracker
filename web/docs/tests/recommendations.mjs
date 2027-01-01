@@ -2,7 +2,8 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { load } from "./load-ts.mjs";
 import { getDocument } from "pdfjs-dist/legacy/build/pdf.mjs";
-const { extractSkills, skillList, parseProfile, savedProfile, matchJob, rankJobs, experienceOf } = load("features/discover/recommendations");
+const model = load("features/discover/model", { "../applications/posting-identity": load("features/applications/posting-identity") });
+const { extractSkills, skillList, parseProfile, savedProfile, matchJob, rankJobs, experienceOf } = load("features/discover/recommendations", { "./model": model });
 const { boundedPdf, readPdfText, pdfLimit } = load("features/discover/pdf-text");
 
 test("recognizes technology aliases and boundaries without substring collisions", () => {
@@ -80,4 +81,22 @@ test("signed extraction authorizes only current non-recovery owner and bounded p
   assert.deepEqual(await resumeExtractionLink(id),{url:"https://example.invalid/signed"});
   assert.deepEqual(match,{id,user_id:owner,deleting:false});
   assert.equal(signed,1);
+});
+
+test("Salesforce career matching ranks relevant titles ahead of one-skill false positives", () => {
+  const profile = parseProfile({ skills: ["Salesforce", "Apex", "LWC", "SQL"], role: "Salesforce Developer", location: "Ahmedabad India", experience: "Entry" });
+  const base = { id: "a", role: "Junior Salesforce Developer", description: "Apex and LWC", location: "Ahmedabad, Gujarat, India" };
+  const finance = { ...base, id: "finance", role: "Accounts Receivable Coordinator Virtual Assistant", location: "Germany", description: "SQL" };
+  const senior = { ...base, id: "senior", role: "Senior Salesforce Developer" };
+  const trainee = { ...base, id: "trainee", role: "Salesforce Trainee", location: "Ahmedabad" };
+  assert.equal(matchJob(finance, profile).score, 100);
+  assert.equal(matchJob(finance, profile).relevant, false);
+  assert.equal(matchJob(finance, profile).evidence, false);
+  assert.equal(matchJob(base, profile).relevant, true);
+  assert.equal(matchJob(senior, profile).relevant, false);
+  assert.equal(matchJob(trainee, profile).relevant, true);
+  assert.equal(matchJob({ ...base, role: "Salesforce Admin Intern" }, profile).relevant, false);
+  assert.equal(rankJobs([finance, senior, trainee, base], profile, true, "").length, 2);
+  assert.equal(rankJobs([finance, senior, trainee, base], profile, false, "")[0].match.relevant, true);
+  assert.equal(matchJob({ ...base, location: "Switzerland", mode: "Remote" }, profile).relevant, false);
 });

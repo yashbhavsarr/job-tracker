@@ -10,7 +10,7 @@ export const thresholds = [25, 50, 75, 100] as const;
 export type AlertPreferences = { enabled: boolean; minCoverage: typeof thresholds[number]; roleOnly: boolean; requirePreferences: boolean };
 export type JobAlert = {
   id: string; board: string; company: string; role: string; location: string; mode?: Job["mode"];
-  score: number | null; matched: number; signals: string[];
+  score: number | null; matched: number; signals: string[]; review: boolean;
   firstSeen: number; lastSeen: number; read: boolean; snoozedUntil: number;
 };
 export type Scan = { at: number; checked: number; failed: number; limited: number; added: number; dropped: number };
@@ -51,7 +51,7 @@ function parseAlert(value: unknown): JobAlert | null {
   const score = typeof row.score === "number" && Number.isInteger(row.score) && row.score >= 0 && row.score <= 100 ? row.score : null;
   return { id: row.id, board: posting.board, company, role, location: text(row.location), mode, score,
     matched: bounded(row.matched, 200), signals: signalNames.filter(name => Array.isArray(row.signals) && row.signals.includes(name)),
-    firstSeen, lastSeen, read: row.read === true, snoozedUntil: stamp(row.snoozedUntil) };
+    firstSeen, lastSeen, read: row.read === true, snoozedUntil: stamp(row.snoozedUntil), review: row.review !== false };
 }
 
 export function parseAlerts(raw: string): AlertState {
@@ -76,8 +76,8 @@ export function parseAlerts(raw: string): AlertState {
 export function alertMatch(job: Job, profile: Profile, prefs: AlertPreferences) {
   const match = matchJob(job, profile);
   const preferences = Number(!!profile.role) + Number(!!profile.location) + Number(!!profile.mode) + Number(!!profile.experience);
-  if (prefs.requirePreferences && match.signals.length !== preferences) return null;
-  const skillMatch = match.score !== null && match.score >= prefs.minCoverage && match.matched.length > 0;
+  if (!match.relevant || (prefs.requirePreferences && match.signals.length !== preferences)) return null;
+  const skillMatch = match.score !== null && match.score >= prefs.minCoverage && match.evidence;
   // Do not bypass a known low skill score by matching just a location or title.
   const roleMatch = prefs.roleOnly && match.score === null && match.signals.includes("Preferred role");
   return skillMatch || roleMatch ? match : null;
@@ -105,7 +105,14 @@ export function mergeAlertScan(state: AlertState, feeds: Feed[], boards: Board[]
     }
   }
   const seen = new Set(state.seen);
-  const alerts = state.alerts.filter(alert => !trackedAlert(alert.id, records)).map(alert => current.has(alert.id) ? { ...alert, lastSeen: Math.max(now, alert.lastSeen) } : alert);
+  const alerts = state.alerts.filter(alert => !trackedAlert(alert.id, records)).map(alert => {
+    const job = current.get(alert.id);
+    if (!job) return alert;
+    const match = alertMatch(job, profile, state.preferences);
+    return match ? { ...alert, role: job.role, company: job.company, location: job.location, mode: job.mode,
+      score: match.score, matched: match.matched.length, signals: match.signals, review: false, lastSeen: Math.max(now, alert.lastSeen) } :
+      { ...alert, review: true, lastSeen: Math.max(now, alert.lastSeen) };
+  });
   for (const alert of state.alerts) seen.add(alert.id);
   const candidates: JobAlert[] = [];
   for (const [id, job] of current) {
@@ -113,16 +120,17 @@ export function mergeAlertScan(state: AlertState, feeds: Feed[], boards: Board[]
     const match = alertMatch(job, profile, state.preferences);
     if (!match) continue;
     const alert = parseAlert({ id, board: job.board, company: job.company, role: job.role, location: job.location, mode: job.mode,
-      score: match.score, matched: match.matched.length, signals: match.signals, firstSeen: now, lastSeen: now });
+      score: match.score, matched: match.matched.length, signals: match.signals, firstSeen: now, lastSeen: now, review: false });
     if (alert) candidates.push(alert);
   }
   candidates.sort((a, b) => (b.score ?? -1) - (a.score ?? -1) || b.signals.length - a.signals.length || a.id.localeCompare(b.id));
   // Never evict a snoozed or unread alert in favor of a new alert if room can
   // be made by an older read alert instead. Bound the inbox and the ledger.
-  const pending = alerts.filter(alert => !alert.read || alert.snoozedUntil > now);
-  const read = alerts.filter(alert => alert.read && alert.snoozedUntil <= now);
+  const pending = alerts.filter(alert => !alert.review && (!alert.read || alert.snoozedUntil > now));
+  const read = alerts.filter(alert => !alert.review && alert.read && alert.snoozedUntil <= now);
+  const review = alerts.filter(alert => alert.review);
   const accepted = candidates.slice(0, Math.max(0, alertLimit - pending.length));
-  const next = [...accepted, ...pending, ...read].slice(0, alertLimit).sort((a, b) => b.firstSeen - a.firstSeen);
+  const next = [...accepted, ...pending, ...read, ...review].slice(0, alertLimit).sort((a, b) => b.firstSeen - a.firstSeen);
   const recent = [...next.map(alert => alert.id), ...accepted.map(alert => alert.id),
     ...[...current.keys()].filter(id => seen.has(id)), ...state.seen, ...state.alerts.map(alert => alert.id)];
   return { ...state, alerts: next, seen: [...new Set(recent)].slice(0, seenLimit),
@@ -130,14 +138,20 @@ export function mergeAlertScan(state: AlertState, feeds: Feed[], boards: Board[]
     scan: { at: now, checked, failed: selected.size - checked, limited, added: accepted.length, dropped: candidates.length - accepted.length } };
 }
 
+// Stored alerts do not contain posting descriptions. After a profile or
+// matching preference change, request fresh evidence rather than reusing scores.
+export function reviewAlerts(state: AlertState): AlertState {
+  return { ...state, alerts: state.alerts.map(alert => ({ ...alert, review: true })) };
+}
+
 export function unreadAlerts(state: AlertState, now: number) {
-  return state.alerts.filter(alert => !alert.read && alert.snoozedUntil <= now).length;
+  return state.alerts.filter(alert => !alert.review && !alert.read && alert.snoozedUntil <= now).length;
 }
 
 export type AlertAction = { type: "read" | "unread" | "snooze" | "unsnooze" | "dismiss"; id: string } | { type: "read-all" | "clear" };
 export function changeAlerts(state: AlertState, action: AlertAction, now: number): AlertState {
   if (action.type === "clear") return { ...emptyAlerts, preferences: state.preferences };
-  if (action.type === "read-all") return { ...state, alerts: state.alerts.map(alert => alert.snoozedUntil <= now ? { ...alert, read: true } : alert) };
+  if (action.type === "read-all") return { ...state, alerts: state.alerts.map(alert => !alert.review && alert.snoozedUntil <= now ? { ...alert, read: true } : alert) };
   if (!("id" in action)) return state;
   if (action.type === "dismiss") return { ...state, alerts: state.alerts.filter(alert => alert.id !== action.id),
     seen: [...new Set([...(alertPosting(action.id) ? [action.id] : []), ...state.seen])].slice(0, seenLimit) };

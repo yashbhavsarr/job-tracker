@@ -11,18 +11,15 @@ test.describe("Phase 17 job alerts", () => {
     const id = "greenhouse:jobtrack-fixture:12345";
     const state = { preferences: { enabled: true, minCoverage: 50, roleOnly: true, requirePreferences: false },
       seen: [id], alerts: [{ id, board: "Greenhouse:jobtrack-fixture", company: "Synthetic employer", role: fixture.name,
-        location: "Ahmedabad", score: 75, matched: 3, signals: ["Preferred role"], firstSeen: now, lastSeen: now, read: false, snoozedUntil: 0 }],
+        location: "Ahmedabad", score: 75, matched: 3, signals: ["Preferred role"], firstSeen: now, lastSeen: now, read: false, snoozedUntil: 0, review: false }],
       scan: { at: now, checked: 1, failed: 0, limited: 0, added: 1, dropped: 0 }, lastSuccess: now };
-    await page.goto("/dashboard/discover");
+    await page.goto("/dashboard/discover#job-alerts");
     await page.evaluate(({ key, state }) => localStorage.setItem(key, JSON.stringify(state)), { key, state });
     await page.reload();
     const region = page.getByRole("region", { name: "Personalized job alerts" });
     await expect(region.getByRole("heading", { name: fixture.name })).toBeVisible();
     await expect(region.getByText("1 unread", { exact: true })).toBeVisible();
     await expect(region.getByRole("link", { name: "View posting" })).toHaveAttribute("href", "https://job-boards.greenhouse.io/jobtrack-fixture/jobs/12345");
-    await region.getByText("Matching preferences", { exact: true }).click();
-    await region.getByLabel("Minimum skill coverage").selectOption("75");
-    await expect(region.getByLabel("Minimum skill coverage")).toHaveValue("75");
     await region.getByRole("button", { name: "Snooze 1 day" }).click();
     await expect(region.getByText("No unread job alerts.")).toBeVisible();
     await page.reload();
@@ -35,16 +32,35 @@ test.describe("Phase 17 job alerts", () => {
     await region.getByRole("button", { name: "All active" }).click();
     await region.getByRole("button", { name: "Dismiss" }).click();
     await expect(region.getByText("No active job alerts.")).toBeVisible();
+    await region.getByText("Matching preferences", { exact: true }).click();
+    await region.getByLabel("Minimum skill coverage").selectOption("75");
+    await expect(region.getByLabel("Minimum skill coverage")).toHaveValue("75");
     await page.reload();
     const saved = await page.evaluate(key => JSON.parse(localStorage.getItem(key) ?? "{}"), key);
     expect(saved.preferences.minCoverage).toBe(75);
     expect(saved.seen).toContain(id);
     expect(saved.alerts).toEqual([]);
 
+    // Old persisted snapshots cannot continue to advertise stale skill scores.
+    await page.evaluate(({ key, state }) => {
+      const old = {...state.alerts[0]};
+      const { review: _review, ...legacy } = old;
+      void _review;
+      localStorage.setItem(key, JSON.stringify({...state, alerts: [legacy]}));
+    }, { key, state });
+    await page.reload();
+    await expect(region.getByText("No unread job alerts.")).toBeVisible();
+    await region.getByRole("button", { name: "Review (1)", exact: true }).click();
+    await expect(region.getByRole("heading", { name: fixture.name })).toBeVisible();
+    await expect(region.getByText("Needs review", { exact: true })).toBeVisible();
+    await expect(region.getByText("75% skill coverage", { exact: true })).toHaveCount(0);
+    await region.getByRole("button", { name: "Dismiss" }).click();
+    await expect(region.getByText("No alerts awaiting review.")).toBeVisible();
+
     const other = await browser.newContext({ storageState: accounts[1].state });
     try {
       const second = await other.newPage();
-      await second.goto("/dashboard/discover");
+      await second.goto("/dashboard/discover#job-alerts");
       await second.evaluate(({ key, state }) => localStorage.setItem(key, JSON.stringify(state)), { key, state });
       await second.reload();
       const inbox = second.getByRole("region", { name: "Personalized job alerts" });

@@ -3,12 +3,12 @@
 import { useMemo, useRef, useState, useSyncExternalStore, useTransition, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Bookmark, ExternalLink, RefreshCw, Search, Trash2, BriefcaseBusiness } from "lucide-react";
+import { Bookmark, ExternalLink, RefreshCw, Search, Trash2, BriefcaseBusiness, Bell, Building2, MapPin, SlidersHorizontal, Sparkles } from "lucide-react";
 import { Editor } from "../applications/editor";
 import { ApplyFlow } from "./apply-flow";
 import { AlertCentre } from "./alert-centre";
-import { useAlertStorage } from "./alert-storage";
-import { mergeAlertScan } from "./alerts";
+import { useAlertClock, useAlertStorage } from "./alert-storage";
+import { mergeAlertScan, reviewAlerts, unreadAlerts } from "./alerts";
 import { ProfileEditor } from "./profile-editor";
 import { MatchDetails } from "./match-details";
 import { rankJobs, savedProfile, type Experience, type Profile } from "./recommendations";
@@ -28,6 +28,20 @@ function subscribe(callback: () => void) {
   };
 }
 const empty = () => "{}";
+const sections = [
+  { id: "job-results", label: "Job results", icon: BriefcaseBusiness },
+  { id: "recommendation-profile", label: "Recommendation profile", icon: Sparkles },
+  { id: "employer-boards", label: "Employer boards", icon: Building2 },
+  { id: "job-alerts", label: "Job alerts", icon: Bell },
+] as const;
+function subscribeSection(callback: () => void) {
+  window.addEventListener("hashchange", callback);
+  return () => window.removeEventListener("hashchange", callback);
+}
+function currentSection() {
+  return sections.find(section => "#" + section.id === window.location.hash)?.id ?? "job-results";
+}
+const initialSection = () => "job-results" as const;
 const defaultFilters = { query: "", location: "", mode: "", days: "", bookmarked: false, hideTracked: false };
 
 export function DiscoverWorkspace({ owner, records, today, choices }: { owner: string; records: ApplicationSummary[]; today: string; choices: ResumeChoice[] | null }) {
@@ -43,8 +57,11 @@ export function DiscoverWorkspace({ owner, records, today, choices }: { owner: s
   }, empty);
   const profile = useMemo(() => savedProfile(profileRaw), [profileRaw]);
   const alerts = useAlertStorage(owner);
-  const hasProfile = !!(profile.skills.length || profile.role || profile.location || profile.mode || profile.experience);
-  const [recommendedOnly, setRecommendedOnly] = useState(false);
+  const now = useAlertClock();
+  const activeSection = useSyncExternalStore(subscribeSection, currentSection, initialSection);
+  const unread = unreadAlerts(alerts.state, now);
+  const hasProfile = !!(profile.skills.length || profile.role);
+  const [recommendedOnly, setRecommendedOnly] = useState(true);
   const [level, setLevel] = useState<Experience>("");
   const [order, setOrder] = useState("match");
   const [name, setName] = useState("");
@@ -80,9 +97,10 @@ export function DiscoverWorkspace({ owner, records, today, choices }: { owner: s
       if (next) localStorage.setItem(profileKey, JSON.stringify(next));
       else localStorage.removeItem(profileKey);
       window.dispatchEvent(new Event(storageEvent));
+      if (JSON.stringify(next ?? savedProfile("{}")) !== JSON.stringify(profile)) void alerts.update(reviewAlerts);
       setLimit(24); setError(""); setNotice("");
       setProfileNotice(next ? "Recommendation profile saved in this browser." : "Recommendation profile cleared.");
-      if (!next) setRecommendedOnly(false);
+      setRecommendedOnly(!!next);
       return true;
     } catch { setError("Browser storage is unavailable. Enable it to save or clear your recommendation profile."); return false; }
   }
@@ -159,30 +177,40 @@ export function DiscoverWorkspace({ owner, records, today, choices }: { owner: s
   }
 
   return <div className="space-y-5">
-    <header className="flex flex-wrap items-end justify-between gap-3">
-      <div><h1 className="text-2xl font-semibold tracking-tight">Discover Jobs</h1>
-        <p className="mt-1 text-sm text-muted">Find open roles from employers you follow, apply and track them without retyping the details.</p></div>
+    <header className="flex flex-wrap items-center justify-between gap-4">
+      <div><h1 className="text-2xl sm:text-3xl font-semibold tracking-tight">Discover Jobs</h1>
+        <p className="mt-1 text-sm text-muted">Find relevant openings from your connected employer boards.</p></div>
       <button className="primary inline-flex items-center gap-2" type="button" onClick={refresh} disabled={loading || !prefs.boards.length}>
         <RefreshCw size={16} aria-hidden className={loading ? "animate-spin" : ""} />{loading ? "Refreshing…" : "Refresh jobs"}
       </button>
     </header>
-    <nav aria-label="Discover sections" className="flex flex-wrap gap-x-5 gap-y-2 border-b border-line pb-3 text-sm font-medium text-brand">
-      <a className="underline underline-offset-4" href="#employer-boards">Employer boards</a>
-      <a className="underline underline-offset-4" href="#recommendation-profile">Recommendation profile</a>
-      <a className="underline underline-offset-4" href="#job-results">Job results</a>
-      <a className="underline underline-offset-4" href="#job-alerts">Job alerts</a>
+    <nav aria-label="Discover sections" className="grid grid-cols-2 sm:flex sm:flex-wrap gap-1 rounded-xl border border-line bg-panel p-1.5">
+      {sections.map(({id, label, icon: Icon}) => <a key={id} href={"#" + id}
+        aria-current={activeSection === id ? "location" : undefined}
+        className={"flex min-w-0 items-center justify-center gap-2 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors " +
+          (activeSection === id ? "bg-brand text-panel" : "text-muted hover:bg-paper hover:text-ink")}>
+        <Icon size={16} className="shrink-0" aria-hidden /><span>{label}</span>
+        {id === "job-alerts" && unread > 0 && <span aria-hidden className="rounded-full bg-lime px-1.5 text-xs font-semibold text-[#173b31]">{unread}</span>}
+      </a>)}
     </nav>
-    <AlertCentre state={alerts.state} error={alerts.error} update={alerts.update} profile={profile} boards={prefs.boards}
-      feeds={feeds} records={records} loading={loading} refresh={refresh} apply={setApplyJob} />
-    {profileNotice && <p role="status" className="text-sm text-muted">{profileNotice}</p>}
-    <ProfileEditor key={profileRaw} profile={profile} choices={choices} persist={next => saveProfile(next)} clear={() => saveProfile()} />
-    <section id="employer-boards" className="scroll-mt-4 rounded-card border border-line bg-panel p-4 sm:p-5 space-y-3" aria-label="Employer boards">
-      <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="font-semibold">Employer boards</h2><span className="text-sm text-muted">{prefs.boards.length}/{maxBoards} connected</span></div>
-      <p className="text-sm text-muted">Add public Greenhouse or Lever careers pages. Boards and bookmarks stay in this browser profile for your account.</p>
+    {error && <p role="alert" className="rounded-lg border border-line bg-panel p-3 text-sm">{error}</p>}
+    {notice && <p role="status" className="rounded-lg border border-line bg-panel p-3 text-sm">{notice} <Link href="/dashboard/applications" className="text-brand underline">Open applications</Link></p>}
+    <div hidden={activeSection !== "job-alerts"}>
+      <AlertCentre state={alerts.state} error={alerts.error} update={alerts.update} profile={profile} boards={prefs.boards}
+        feeds={feeds} records={records} loading={loading} refresh={refresh} apply={setApplyJob} />
+    </div>
+    <div hidden={activeSection !== "recommendation-profile"}>
+      {profileNotice && <p role="status" className="mb-3 rounded-lg border border-line bg-panel p-3 text-sm text-brand">{profileNotice}</p>}
+      <ProfileEditor key={profileRaw} profile={profile} choices={choices} persist={next => saveProfile(next)} clear={() => saveProfile()} />
+    </div>
+    <div hidden={activeSection !== "employer-boards"}>
+    <section id="employer-boards" className="scroll-mt-4 rounded-xl border border-line bg-panel p-4 sm:p-5 space-y-4" aria-label="Employer boards">
+      <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="text-lg font-semibold">Employer boards</h2><span className="text-sm text-muted">{prefs.boards.length}/{maxBoards} connected</span></div>
+      <p className="text-sm text-muted">Connect public Greenhouse or Lever careers pages. Results cover only these sources, not an internet-wide search.</p>
       <form onSubmit={addBoard} className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,2fr)_auto] sm:items-end">
         <label className="min-w-0 text-sm">Employer name<input className="field" value={name} onChange={e => setName(e.target.value)} maxLength={120} required disabled={loading} placeholder="Company name" /></label>
         <label className="min-w-0 text-sm">Public board URL<input className="field" type="url" value={link} onChange={e => setLink(e.target.value)} maxLength={2048} required disabled={loading} placeholder="https://job-boards.greenhouse.io/company" /></label>
-        <button className="secondary" type="submit" disabled={loading || prefs.boards.length >= maxBoards}>Add board</button>
+        <button className="primary" type="submit" disabled={loading || prefs.boards.length >= maxBoards}>Add board</button>
       </form>
       {prefs.boards.length > 0 && <ul className="divide-y divide-line">
         {prefs.boards.map(board => {
@@ -195,45 +223,75 @@ export function DiscoverWorkspace({ owner, records, today, choices }: { owner: s
           </li>;
         })}
       </ul>}
-      <p className="text-xs text-muted">Only selected employer feeds are searched. No LinkedIn, Naukri or Indeed scraping; no background requests or automated submissions.</p>
+      <p className="text-xs text-muted">Board selections and bookmarks stay in this browser for your account. Refreshes load up to 100 postings per board.</p>
     </section>
-    {error && <p role="alert" className="rounded-xl border border-line p-3 text-sm">{error}</p>}
-    {notice && <p role="status" className="rounded-xl border border-line p-3 text-sm">{notice} <Link href="/dashboard/applications" className="text-brand underline">Open applications</Link></p>}
-    <section aria-label="Search jobs" className="rounded-card border border-line bg-panel p-4 sm:p-5 space-y-3">
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <label className="text-sm">Search jobs<div className="relative"><Search size={16} className="absolute left-3 top-4 text-muted" aria-hidden /><input className="field pl-9" type="search" value={filters.query} onChange={e => filter("query",e.target.value)} placeholder="Salesforce, Apex, developer" maxLength={120} /></div></label>
+    </div>
+    <div hidden={activeSection !== "job-results"}>
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-panel px-4 py-3">
+        <div className="flex items-center gap-3 min-w-0">
+          <div className="metric-icon rounded-lg p-2.5 shrink-0"><Sparkles size={20} aria-hidden /></div>
+          <div className="min-w-0">
+            <p className="text-sm font-semibold wrap-anywhere">{profile.role || (hasProfile ? "Your recommendation profile" : "Personalize your search")}</p>
+            <p className="text-xs text-muted wrap-anywhere">{hasProfile ? [profile.location, profile.experience, profile.mode, profile.skills.length + " confirmed skills"].filter(Boolean).join(" · ") : "Add preferred roles, locations and skills to find better matches."}</p>
+          </div>
+        </div>
+        <a href="#recommendation-profile" className="secondary shrink-0">{hasProfile ? "Edit profile" : "Set up profile"}</a>
+      </div>
+      <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-muted">
+        <p><strong className="text-ink">{prefs.boards.length}</strong> connected {prefs.boards.length === 1 ? "board" : "boards"}{feeds.length > 0 && <> · {feeds.filter(feed => !feed.error).length} refreshed{feeds.some(feed => feed.error) && <> · {feeds.filter(feed => feed.error).length} unavailable</>}</>}</p>
+        <a href="#employer-boards" className="text-brand underline">Manage sources</a>
+      </div>
+    <section aria-label="Search jobs" className="rounded-xl border border-line bg-panel p-4 sm:p-5 space-y-4">
+      <div className="grid gap-3 sm:grid-cols-2">
+        <label className="text-sm">Search jobs<div className="relative"><Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted" aria-hidden /><input className="field pl-9" type="search" value={filters.query} onChange={e => filter("query",e.target.value)} placeholder="Salesforce, Apex, developer" maxLength={120} /></div></label>
         <label className="text-sm">Location<input className="field" value={filters.location} onChange={e => filter("location",e.target.value)} placeholder="Ahmedabad, India" maxLength={120} /></label>
+      </div>
+      <details className="border-t border-line pt-3">
+        <summary className="flex items-center gap-2 text-sm font-medium text-brand"><SlidersHorizontal size={16} aria-hidden /> More filters</summary>
+      <div className="mt-3 grid gap-3 sm:grid-cols-2">
         <label className="text-sm">Work mode<select className="field" value={filters.mode} onChange={e => filter("mode",e.target.value)}><option value="">All modes</option><option>Remote</option><option>Hybrid</option><option>On-site</option><option>Unknown</option></select></label>
         <label className="text-sm">Posting activity<select className="field" value={filters.days} onChange={e => filter("days",e.target.value)}><option value="">Any date</option><option value="7">Past 7 days</option><option value="30">Past 30 days</option></select></label>
       </div>
-      <div className="flex flex-wrap items-center gap-4 text-sm">
+      <div className="mt-3 flex flex-wrap items-center gap-4 text-sm">
         <label className="flex items-center gap-2"><input type="checkbox" checked={filters.bookmarked} onChange={e => filter("bookmarked",e.target.checked)} /> Bookmarked only</label>
         <label className="flex items-center gap-2"><input type="checkbox" checked={filters.hideTracked} onChange={e => filter("hideTracked",e.target.checked)} /> Hide tracked jobs</label>
-        <label className="flex items-center gap-2"><input type="checkbox" checked={recommendedOnly && hasProfile} disabled={!hasProfile} onChange={e => { setRecommendedOnly(e.target.checked); setLimit(24); }} /> Relevant to my profile</label>
-        <button className="text-brand underline" type="button" onClick={() => { setFilters(defaultFilters); setRecommendedOnly(false); setLevel(""); setLimit(24); }}>Clear filters</button>
       </div>
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="mt-3 grid gap-3 sm:grid-cols-2">
         <label className="text-sm">Experience level (title-based)<select className="field" value={level} onChange={e => { setLevel(e.target.value as Experience); setLimit(24); }}><option value="">Any level</option><option value="Entry">Entry / intern / trainee</option><option>Mid</option><option>Senior</option><option>Unknown</option></select></label>
-        <label className="text-sm">Sort jobs<select className="field" value={order} onChange={e => { setOrder(e.target.value); setLimit(24); }}><option value="match">Best skill match</option><option value="recent">Most recent activity</option></select></label>
+        <label className="text-sm">Sort jobs<select className="field" value={order} onChange={e => { setOrder(e.target.value); setLimit(24); }}><option value="match">Best profile match</option><option value="recent">Most recent activity</option></select></label>
       </div>
-      {hasProfile && <p className="text-xs text-muted">Skill coverage = matched recognized mentions ÷ recognized skill mentions in available posting text. Unconfirmed terms are suggestions to review, not proven requirements. Missing descriptions are unscored.</p>}
+      </details>
+      <div className="flex flex-wrap items-center gap-2 border-t border-line pt-3">
+        <button type="button" className={!(recommendedOnly && hasProfile) ? "primary" : "secondary"} aria-pressed={!(recommendedOnly && hasProfile)} onClick={() => { setRecommendedOnly(false); setLimit(24); }}>All jobs</button>
+        <button type="button" className={recommendedOnly && hasProfile ? "primary" : "secondary"} disabled={!hasProfile} aria-pressed={recommendedOnly && hasProfile} onClick={() => { setRecommendedOnly(true); setLimit(24); }}>Recommended</button>
+        <button className="ml-auto text-brand underline text-sm" type="button" onClick={() => { setFilters(defaultFilters); setRecommendedOnly(false); setLevel(""); setLimit(24); }}>Clear filters</button>
+        {hasProfile && <button type="button" className="text-brand underline text-sm" onClick={() => { setFilters({...defaultFilters, location: profile.location, mode: profile.mode}); setLevel(""); setRecommendedOnly(true); setLimit(24); }}>Use my preferences</button>}
+      </div>
     </section>
     <section id="job-results" aria-label="Discovered jobs" aria-busy={loading} className="scroll-mt-4 space-y-3">
-      <h2 aria-live="polite" className="font-semibold">{jobs.length} matching jobs</h2>
-      {!jobs.length && <div className="rounded-card border border-dashed border-line p-8 text-center"><BriefcaseBusiness className="mx-auto mb-3 text-muted" size={30} aria-hidden />
+      <div className="flex flex-wrap items-baseline justify-between gap-2"><h2 aria-live="polite" className="text-lg font-semibold">{jobs.length} matching jobs</h2><p className="text-xs text-muted">{recommendedOnly && hasProfile ? filtered.length + " searched · " : ""}{order === "match" && hasProfile ? "Best profile match" : "Recent activity"}</p></div>
+      {!jobs.length && <div className="rounded-xl border border-line bg-panel py-12 px-5 text-center"><BriefcaseBusiness className="mx-auto mb-3 text-muted" size={30} aria-hidden />
         <p className="font-medium">{loading ? "Retrieving public job feeds…" : !prefs.boards.length ? "Add an employer to discover jobs" : !feeds.length ? "Refresh your boards to load open positions" : "No matching jobs"}</p>
-        <p className="mt-1 text-sm text-muted">{feeds.length ? "Try adjusting filters or check the status of your employer boards." : "We only make requests when you choose Refresh jobs."}</p></div>}
-      <div className="grid gap-3 lg:grid-cols-2">
+        <p className="mt-1 text-sm text-muted">{feeds.length ? "Try fewer search terms or connect employers that hire for your preferred role." : "JobTrack fetches openings only when you refresh your connected boards."}</p>
+        <div className="mt-4 flex flex-wrap justify-center gap-2">
+          {!prefs.boards.length ? <a href="#employer-boards" className="primary">Connect a board</a> : !feeds.length ? <button type="button" className="primary" disabled={loading} onClick={refresh}>Load jobs</button> : <button className="secondary" type="button" onClick={() => { setFilters(defaultFilters); setRecommendedOnly(false); setLevel(""); setLimit(24); }}>Reset search</button>}
+          {feeds.length > 0 && <a href="#employer-boards" className="secondary">Review sources</a>}
+        </div></div>}
+      <div className="grid gap-3">
         {jobs.slice(0, limit).map(({job, match}) => {
           const tracked = trackedJob(job, records);
           const marked = prefs.bookmarks.includes(job.id);
-          return <article key={job.id} className="flex min-w-0 flex-col gap-3 rounded-card border border-line bg-panel p-4">
+          return <article key={job.id} className="flex min-w-0 flex-col gap-3 rounded-xl border border-line bg-panel p-4 sm:p-5">
             <div className="flex items-start justify-between gap-2">
-              <div className="min-w-0"><p className="text-sm font-medium text-muted wrap-anywhere">{job.company}</p>
-                <h3 className="text-lg font-semibold wrap-anywhere">{job.role}</h3></div>
+              <div className="flex min-w-0 items-start gap-3">
+                <div aria-hidden className="metric-icon flex size-11 shrink-0 items-center justify-center rounded-lg"><Building2 size={22} /></div>
+                <div className="min-w-0"><h3 className="text-lg font-semibold wrap-anywhere">{job.role}</h3>
+                <p className="text-sm text-muted wrap-anywhere">{job.company}</p></div>
+              </div>
               <button className="secondary p-2 shrink-0" type="button" aria-label={(marked ? "Remove bookmark " : "Bookmark ") + job.role} aria-pressed={marked} onClick={() => bookmark(job)}><Bookmark size={17} fill={marked ? "currentColor" : "none"} aria-hidden /></button>
             </div>
-            <div className="flex flex-wrap gap-2 text-xs text-muted"><span className="rounded-lg bg-paper px-2 py-1 wrap-anywhere">{job.location || "Location not supplied"}</span><span className="rounded-lg bg-paper px-2 py-1">{job.mode ?? "Work mode unknown"}</span>
+            <div className="flex flex-wrap gap-2 text-xs text-muted"><span className="inline-flex items-center gap-1 rounded-lg bg-paper px-2 py-1 wrap-anywhere"><MapPin size={14} aria-hidden className="shrink-0" />{job.location || "Location not supplied"}</span><span className="rounded-lg bg-paper px-2 py-1">{job.mode ?? "Work mode unknown"}</span>
               {job.date && <span className="rounded-lg bg-paper px-2 py-1">{job.dateKind} {job.date.slice(0,10)}</span>}</div>
             {job.description && <p className="line-clamp-3 text-sm text-muted wrap-anywhere">{job.description}</p>}
             {hasProfile && <MatchDetails match={match} />}
@@ -248,6 +306,7 @@ export function DiscoverWorkspace({ owner, records, today, choices }: { owner: s
       </div>
       {jobs.length > limit && <button type="button" className="secondary" onClick={() => setLimit(current => current + 24)}>Show more jobs</button>}
     </section>
+    </div></div>
     {applyJob && <ApplyFlow key={applyJob.id} job={applyJob} tracked={trackedJob(applyJob, records)} today={today} close={() => setApplyJob(null)} refresh={() => router.refresh()} />}
     {selected && <Editor key={selected.id} capture captureDraft={captureJob(selected)} records={records} today={today} demo={false}
       busy={saving} failure={saveError} close={() => { if (!locked.current) setSelected(null); }} save={save} />}

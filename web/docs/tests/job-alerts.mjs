@@ -4,7 +4,7 @@ import { load } from "./load-ts.mjs";
 
 const identity = load("features/applications/posting-identity");
 const model = load("features/discover/model", { "../applications/posting-identity": identity });
-const recommendations = load("features/discover/recommendations");
+const recommendations = load("features/discover/recommendations", { "./model": model });
 const { alertPosting, parseAlerts, emptyAlerts, defaultAlertPreferences, alertMatch, mergeAlertScan, changeAlerts, unreadAlerts, alertLimit, seenLimit, snoozeDay } =
   load("features/discover/alerts", { "../applications/posting-identity": identity, "./model": model, "./recommendations": recommendations });
 const gh = { provider: "Greenhouse", slug: "acme", name: "Acme" };
@@ -108,4 +108,25 @@ test("persisted snapshots are bounded and canonical links cannot be replaced wit
   assert.equal(parsed.preferences.minCoverage,50); assert.deepEqual(parsed.seen,[job().id]);
   assert.equal(alertPosting(parsed.alerts[0].id).url,job().url);
   assert.deepEqual(parseAlerts("not json"),emptyAlerts);
+});
+
+test("old alerts require fresh evidence and irrelevant single-skill jobs never trigger", () => {
+  const one = job();
+  const finance = job(2, gh, {role:"Accounts Receivable Coordinator", location:"Germany", description:"Apex"});
+  assert.equal(alertMatch(finance, profile, enabled.preferences), null);
+  let state = scan(enabled, [feed([one, finance])]);
+  assert.equal(state.alerts.length, 1);
+  const legacy = { ...state.alerts[0] }; delete legacy.review;
+  state = parseAlerts(JSON.stringify({...state, alerts:[legacy]}));
+  assert.equal(state.alerts[0].review, true);
+  assert.equal(unreadAlerts(state, now), 0);
+  state = scan(state, [feed([one])], [], now+1);
+  assert.equal(state.alerts[0].review, false);
+  assert.equal(state.scan.added, 0);
+  state = mergeAlertScan(state, [feed([one])], [gh], {...profile, role:"Accountant"}, [], now+2);
+  assert.equal(state.alerts[0].review, true);
+  assert.equal(unreadAlerts(state, now+2), 0);
+  state = scan(state, [feed([one])], [], now+3);
+  assert.equal(state.alerts[0].review, false);
+  assert.equal(state.scan.added, 0);
 });

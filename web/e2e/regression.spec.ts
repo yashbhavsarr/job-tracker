@@ -141,7 +141,7 @@ local.describe("Private workspace regression", () => {
 
   local("discover employer catalog persists locally and validates board links without fetching", async ({ page, fixture }) => {
     const { name } = fixture;
-    await page.goto("/dashboard/discover");
+    await page.goto("/dashboard/discover#employer-boards");
     await expect(heading(page, "Discover Jobs")).toBeVisible();
     await field(page, "Employer name").fill(name);
     await field(page, "Public board URL").fill("https://example.invalid/acme");

@@ -94,3 +94,13 @@ test("legacy provider URLs use the same identity as apply and track", () => {
   assert.equal(trackedJob(jobs[0],[prior]),prior);
   assert.equal(trackedJob(jobs[0],[{...prior,url:"https://jobs.lever.co/acme/"+jobId}]),undefined);
 });
+
+test("location and keyword terms tolerate punctuation and order without substring collisions", () => {
+  const job = { ...normalizeFeed(gh,payload).jobs[0], role: "Junior Developer – Salesforce", location: "Ahmedabad, Gujarat" };
+  const defaults = { query: "Salesforce Developer", location: "Ahmedabad India", mode: "", days: "", bookmarked: false, hideTracked: false };
+  const filter = change => filterJobs([{board:gh,jobs:[job]}], {...defaults,...change}, [], [], Date.now());
+  assert.equal(filter({}).length, 1);
+  assert.equal(filter({location:"Ahmadabad, Gujarat, India"}).length, 1);
+  assert.equal(filter({location:"Ahmedabad Germany"}).length, 0);
+  assert.equal(filter({query:"Sales Developer"}).length, 0);
+});
