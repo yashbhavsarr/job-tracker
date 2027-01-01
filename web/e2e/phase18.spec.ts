@@ -19,6 +19,19 @@ test.describe("Phase 18 Discover release regression", () => {
     await url.fill("https://job-boards.greenhouse.io/jobtrack-fixture");
     await add.click();
     await expect(boards.getByText("1/3 connected")).toBeVisible();
+    await name.fill("Ashby fixture");
+    await url.fill("https://jobs.ashbyhq.com/fixture-company");
+    await add.click();
+    await expect(boards.getByText("Link only · open and capture a posting", { exact: false })).toBeVisible();
+    await expect(boards.getByRole("link", { name: "Open board" })).toHaveAttribute("href", "https://jobs.ashbyhq.com/fixture-company");
+    await boards.getByRole("button", { name: "Remove board Ashby fixture" }).click();
+    await name.fill("Remote fixture");
+    await url.fill("https://himalayas.app/companies/fixture-company/jobs");
+    await add.click();
+    await expect(boards.getByRole("link", { name: "Open board" })).toHaveAttribute("href", "https://himalayas.app/companies/fixture-company/jobs");
+    await boards.getByRole("button", { name: "Remove board Remote fixture" }).click();
+    await expect(boards.getByText("1/3 connected")).toBeVisible();
+
     await name.fill("Duplicate");
     await url.fill("https://job-boards.greenhouse.io/jobtrack-fixture");
     await add.click();

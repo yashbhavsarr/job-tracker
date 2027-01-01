@@ -104,3 +104,38 @@ test("location and keyword terms tolerate punctuation and order without substrin
   assert.equal(filter({location:"Ahmedabad Germany"}).length, 0);
   assert.equal(filter({query:"Sales Developer"}).length, 0);
 });
+
+test("additional providers: Ashby is link-only, Himalayas targets a fixed India-filtered employer feed", async () => {
+  const ashby = boardFromLink("https://jobs.ashbyhq.com/acme", "Acme");
+  const remote = boardFromLink("https://himalayas.app/companies/acme/jobs", "Acme");
+  assert.equal(ashby.provider, "Ashby");
+  assert.equal(model.boardPage(ashby), "https://jobs.ashbyhq.com/acme");
+  assert.equal(boardEndpoint(ashby), null);
+  assert.equal(model.supportsAlerts(ashby), false);
+  assert.equal((await retrieveBoard(ashby, async () => assert.fail("Ashby must not be fetched"))).jobs.length, 0);
+  assert.equal(remote.provider, "Himalayas");
+  assert.equal(boardEndpoint(remote), "https://himalayas.app/jobs/api/search?company=acme&country=IN&page=1");
+  assert.equal(model.supportsAlerts(remote), false);
+  for (const url of ["https://jobs.ashbyhq.com/acme/123", "https://himalayas.app.evil.com/companies/acme",
+    "https://himalayas.app/companies/acme/jobs/engineer", "https://himalayas.app/companies/../acme", "http://himalayas.app/companies/acme"])
+    assert.equal(boardFromLink(url, "Acme"), null);
+  const guid = "https://himalayas.app/companies/acme/jobs/engineer";
+  const row = { guid, applicationLink: guid + "?ref=original", companySlug:"acme", companyName:"Actual employer",
+    title:"Engineer", excerpt:"Apex", expiryDate: Math.floor(Date.now()/1000)+3600, pubDate:1700000000, locationRestrictions:["India"] };
+  const payload = { totalCount: 35, jobs: [row, row, {...row, expiryDate: 1}, {...row, applicationLink:"https://evil.com/"},
+    {...row, companySlug:"other"}, {...row, guid:"https://himalayas.app/companies/acme/jobs/other"}] };
+  let calls = 0;
+  const feed = await retrieveBoard(remote, async (url, options) => {
+    calls++; assert.equal(url, boardEndpoint(remote)); assert.equal(options.redirect, "error"); return json(payload);
+  });
+  assert.equal(feed.jobs.length, 1);
+  assert.equal(feed.limited, true);
+  const job = feed.jobs[0];
+  assert.equal(job.url, row.applicationLink); assert.equal(job.company, "Actual employer"); assert.equal(job.mode, "Remote");
+  assert.equal(captureJob(job).source, "Other");
+  assert.equal(trackedJob(job, [{id:"saved",url:guid}]).id, "saved");
+  const filters = {query:"",location:"India",mode:"Remote",days:"",bookmarked:false,hideTracked:true};
+  assert.equal(filterJobs([feed],filters,[],[{url:guid}],Date.now()).length,0);
+  const cached = await retrieveBoard({...remote,name:"Different account label"}, async () => assert.fail("use cached public data"));
+  assert.equal(cached.board.name,"Different account label"); assert.equal(calls,1);
+});

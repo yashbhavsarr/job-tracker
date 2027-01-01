@@ -14,5 +14,5 @@ export async function discoverJobs(input: unknown): Promise<{ feeds: Feed[]; err
   const catalog = parseCatalog(input);
   if (!catalog?.length) return { feeds: [], error: "Add up to three valid public employer boards." };
   if (!allowRefresh(context.user.id)) return { feeds: [], error: "Too many refreshes. Try again in a minute." };
-  return { feeds: await Promise.all(catalog.map(board => retrieveBoard(board))) };
+  return { feeds: await Promise.all(catalog.filter(board => board.provider !== "Ashby").map(board => retrieveBoard(board))) };
 }
