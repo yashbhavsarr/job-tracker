@@ -1,0 +1,44 @@
+# JobTrack V3 release checklist
+
+The release candidate includes the merged capture, duplicate prevention,
+browser extension, employer discovery, recommendation, apply-and-track and
+job-alert increments. Phase 18 adds automated release checks; it introduces
+no migration or paid services.
+
+## Pull request gate
+
+- [ ] Verify dependency audit, lint, Next route type generation, TypeScript,
+  explicit local logic tests, extension tests and fixture production build.
+- [ ] Verify the standalone PostgreSQL 17 SQL regression job starts from a new
+  container, runs all migrations and checks and removes the container.
+- [ ] Verify the full Chromium job passes with zero skipped or flaky tests,
+  including authenticated two-account isolation. These tests use real local
+  Supabase, synthetic fixtures and no live employer calls.
+- [ ] Review the PR and manually merge into main. Verify the checks on main.
+
+## Production gate (maintainer only)
+
+- [ ] From web/, verify the linked project and `npx supabase migration list --remote`.
+  All 11 migrations should be present, ending with 20270101090000_posting_identity.
+  Inspect `npx supabase db push --remote --dry-run`. Do not apply unexpected
+  migrations or run test fixtures on production.
+- [ ] Verify the Vercel production branch is main, root directory web/, and
+  the deployment is Ready for the exact merged commit. Preserve the V2 tag.
+- [ ] Check the public landing page, demo and authentication redirect.
+  Hosted account isolation, OAuth, email and signed URL delivery are separate
+  environment checks; local coverage does not prove production behavior.
+- [ ] Publish the v3.0.0 tag and GitHub release from the verified main commit.
+  Retain legacy-v1 and develop-v2 plus v2.0.0. Delete only feature branches
+  proven merged, with maintainer approval; do not force-push or rewrite history.
+
+## Scope and limitations
+
+Discovery is opt-in and refresh-based, not a universal search engine. Public
+Greenhouse and Lever feeds may be incomplete or unavailable. No external job
+submission happens automatically; an explicit confirmation records an actual
+submission. The extension is unpacked, not a published store listing.
+Profiles, bookmarks and alerts are scoped by account in the current browser,
+not synchronized to another device; sign-out is not a storage wipe. Do not
+share a browser profile with untrusted users. Clear local preferences if needed.
+Live external provider availability, Google OAuth, email delivery, physical
+devices and browsers beyond Chromium are not established by these CI tests.

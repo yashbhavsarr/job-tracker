@@ -47,7 +47,7 @@ export function ProfileEditor({ profile, choices, persist, clear }: {
     if (!clear()) return;
     setSkills(""); setRole(""); setLocation(""); setMode(""); setExperience(""); setResume(""); setConsent(false); setNotice(""); setError("");
   }
-  return <section className="rounded-card border border-line bg-panel p-4 sm:p-5 space-y-4" aria-label="Recommendation profile">
+  return <section id="recommendation-profile" className="scroll-mt-4 rounded-card border border-line bg-panel p-4 sm:p-5 space-y-4" aria-label="Recommendation profile">
     <div className="flex items-center gap-2"><Sparkles size={19} aria-hidden className="text-brand" /><h2 className="font-semibold">Recommendation profile</h2></div>
     <p className="text-sm text-muted">Add the skills you can confidently claim. JobTrack compares recognized skill mentions, not hiring likelihood.</p>
     <div className="rounded-xl border border-line bg-paper p-3 space-y-3">

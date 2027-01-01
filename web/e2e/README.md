@@ -27,3 +27,16 @@ ignored `test-results/`. Keep them private because they can contain session
 data and signed URLs. Each fixture uses a random name and tracks its own
 upload paths. Cleanup runs in teardown and uses only the test user's session.
 If interrupted, review the specific fixture before removing any leftovers.
+
+## Automated release gate
+
+On pull requests and main pushes, GitHub Actions starts a fresh local Supabase
+stack, installs Chromium, provisions two random confirmed synthetic accounts
+through the local Auth API, runs all browser tests, and tears down the stack.
+No hosted credentials are required. The CI runner refuses a non-loopback
+target or an existing .env.e2e.local and fails if any test is skipped or flaky.
+The disposable stack is intentionally destroyed; never use its stop command
+with --no-backup on a developer's retained local stack.
+
+The regular local workflow above is unchanged. No trace, report, or screenshot
+is uploaded to public CI artifacts; diagnostic output should not contain secrets.

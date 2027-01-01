@@ -12,7 +12,10 @@ const accounts = [
 ];
 
 function testTarget() {
-  if (!env.E2E_SUPABASE_URL && !key && accounts.every(a => !a.email && !a.password)) return null;
+  if (!env.E2E_SUPABASE_URL && !key && accounts.every(a => !a.email && !a.password)) {
+    if (process.env.E2E_REQUIRE_AUTH === "1") throw new Error("Authenticated E2E configuration is required.");
+    return null;
+  }
   if (env.E2E_SUPABASE_URL !== supabaseURL || !key?.startsWith("sb_publishable_") ||
       accounts.some(a => !a.email || !a.password) ||
       accounts[0].email?.toLowerCase() === accounts[1].email?.toLowerCase()) {

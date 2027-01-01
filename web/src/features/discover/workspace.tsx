@@ -166,16 +166,22 @@ export function DiscoverWorkspace({ owner, records, today, choices }: { owner: s
         <RefreshCw size={16} aria-hidden className={loading ? "animate-spin" : ""} />{loading ? "Refreshing…" : "Refresh jobs"}
       </button>
     </header>
+    <nav aria-label="Discover sections" className="flex flex-wrap gap-x-5 gap-y-2 border-b border-line pb-3 text-sm font-medium text-brand">
+      <a className="underline underline-offset-4" href="#employer-boards">Employer boards</a>
+      <a className="underline underline-offset-4" href="#recommendation-profile">Recommendation profile</a>
+      <a className="underline underline-offset-4" href="#job-results">Job results</a>
+      <a className="underline underline-offset-4" href="#job-alerts">Job alerts</a>
+    </nav>
     <AlertCentre state={alerts.state} error={alerts.error} update={alerts.update} profile={profile} boards={prefs.boards}
       feeds={feeds} records={records} loading={loading} refresh={refresh} apply={setApplyJob} />
     {profileNotice && <p role="status" className="text-sm text-muted">{profileNotice}</p>}
     <ProfileEditor key={profileRaw} profile={profile} choices={choices} persist={next => saveProfile(next)} clear={() => saveProfile()} />
-    <section className="rounded-card border border-line bg-panel p-4 sm:p-5 space-y-3" aria-label="Employer boards">
+    <section id="employer-boards" className="scroll-mt-4 rounded-card border border-line bg-panel p-4 sm:p-5 space-y-3" aria-label="Employer boards">
       <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="font-semibold">Employer boards</h2><span className="text-sm text-muted">{prefs.boards.length}/{maxBoards} connected</span></div>
       <p className="text-sm text-muted">Add public Greenhouse or Lever careers pages. Boards and bookmarks stay in this browser profile for your account.</p>
-      <form onSubmit={addBoard} className="grid gap-3 sm:grid-cols-[1fr_2fr_auto] sm:items-end">
-        <label className="text-sm">Employer name<input className="field" value={name} onChange={e => setName(e.target.value)} maxLength={120} required disabled={loading} placeholder="Company name" /></label>
-        <label className="text-sm">Public board URL<input className="field" type="url" value={link} onChange={e => setLink(e.target.value)} maxLength={2048} required disabled={loading} placeholder="https://job-boards.greenhouse.io/company" /></label>
+      <form onSubmit={addBoard} className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,2fr)_auto] sm:items-end">
+        <label className="min-w-0 text-sm">Employer name<input className="field" value={name} onChange={e => setName(e.target.value)} maxLength={120} required disabled={loading} placeholder="Company name" /></label>
+        <label className="min-w-0 text-sm">Public board URL<input className="field" type="url" value={link} onChange={e => setLink(e.target.value)} maxLength={2048} required disabled={loading} placeholder="https://job-boards.greenhouse.io/company" /></label>
         <button className="secondary" type="submit" disabled={loading || prefs.boards.length >= maxBoards}>Add board</button>
       </form>
       {prefs.boards.length > 0 && <ul className="divide-y divide-line">
@@ -212,8 +218,8 @@ export function DiscoverWorkspace({ owner, records, today, choices }: { owner: s
       </div>
       {hasProfile && <p className="text-xs text-muted">Skill coverage = matched recognized mentions ÷ recognized skill mentions in available posting text. Unconfirmed terms are suggestions to review, not proven requirements. Missing descriptions are unscored.</p>}
     </section>
-    <section aria-label="Discovered jobs" aria-busy={loading} className="space-y-3">
-      <h2 className="font-semibold">{jobs.length} matching jobs</h2>
+    <section id="job-results" aria-label="Discovered jobs" aria-busy={loading} className="scroll-mt-4 space-y-3">
+      <h2 aria-live="polite" className="font-semibold">{jobs.length} matching jobs</h2>
       {!jobs.length && <div className="rounded-card border border-dashed border-line p-8 text-center"><BriefcaseBusiness className="mx-auto mb-3 text-muted" size={30} aria-hidden />
         <p className="font-medium">{loading ? "Retrieving public job feeds…" : !prefs.boards.length ? "Add an employer to discover jobs" : !feeds.length ? "Refresh your boards to load open positions" : "No matching jobs"}</p>
         <p className="mt-1 text-sm text-muted">{feeds.length ? "Try adjusting filters or check the status of your employer boards." : "We only make requests when you choose Refresh jobs."}</p></div>}
