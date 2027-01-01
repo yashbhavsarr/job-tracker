@@ -12,7 +12,7 @@ const commands = [
   ["Recruiters", "/recruiters"], ["Interviews", "/interviews"], ["Calendar", "/calendar"],
   ["Tasks", "/tasks"], ["Analytics", "/analytics"], ["Résumés", "/resumes"],
   ["Notifications", "/notifications"], ["Settings", "/settings"],
-  ["Add application", "/applications?add=1"], ["Add task", "/tasks?add=1"],
+  ["Add application", "/applications?add=1"], ["Quick import", "/applications?capture=1"], ["Add task", "/tasks?add=1"],
   ["Add recruiter", "/recruiters?add=1"], ["Schedule interview", "/calendar?add=1"],
 ].map(([label, href]) => ({ group: href.includes("?") ? "Create" : "Navigation", label, href: "/dashboard" + href }));
 

@@ -78,6 +78,30 @@ local.describe("Private workspace regression", () => {
     });
   });
 
+  local("quick import reviews pasted details before creating a saved application", async ({ page, accounts, fixture }) => {
+    const { name, account: { db, owner } } = fixture;
+    await page.goto("/dashboard/applications");
+    await button(page, "Quick import").click();
+    const draft = dialog(page, "Quick import");
+    await field(draft, "Job posting text").fill("Company: " + name + "\nJob title: " + name + "\nLocation: Ahmedabad");
+    await field(draft, "Job link (optional)").fill("https://www.linkedin.com/jobs/view/123");
+    await button(draft, "Fill application details").click();
+    await expect(field(draft, "Company *")).toHaveValue(name);
+    await expect(field(draft, "Job role *")).toHaveValue(name);
+    await expect(field(draft, "Posting URL")).toHaveValue("https://www.linkedin.com/jobs/view/123");
+    await expect(draft.getByRole("combobox", { name: "Work mode", exact: true })).toHaveValue("");
+    await expect(draft.getByRole("combobox", { name: "Status", exact: true })).toHaveValue("Saved");
+    await expect(draft.getByRole("combobox", { name: "Source", exact: true })).toHaveValue("LinkedIn");
+    expect((await db.from("applications").select("id").match({ user_id: owner, role: name })).data).toEqual([]);
+    await draft.getByRole("combobox", { name: "Work mode", exact: true }).selectOption("Hybrid");
+    await button(draft, "Save application").click();
+    await expect(draft).toHaveCount(0);
+    const row = await db.from("applications").select("id,status,source").match({ user_id: owner, role: name }).single();
+    expect(row.error).toBeNull();
+    expect(row.data).toMatchObject({ status: "saved", source: "LinkedIn" });
+    expect((await accounts[1].db.from("applications").select("id").eq("id", row.data!.id)).data).toEqual([]);
+  });
+
   local("application CRUD, filters, pipeline, history and account isolation", async ({ page, accounts, fixture }) => {
     const { name, account: { db, owner } } = fixture;
     await page.goto("/dashboard/applications");

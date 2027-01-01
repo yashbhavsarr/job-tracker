@@ -2,9 +2,11 @@
 
 JobTrack helps job seekers manage applications, interviews and follow-ups in one private workspace. [Open JobTrack](https://jobtrack-v2-one.vercel.app/) · [Explore the sample workspace](https://jobtrack-v2-one.vercel.app/demo) · [Release notes](RELEASE_NOTES.md)
 
+[V3 roadmap](web/docs/v3-roadmap.md)
+
 ## Workspace
 
-- **Applications and pipeline** — Search, filter, sort and move cards across seven stages. Reuse templates, link recruiters and résumé versions, and review status history.
+- **Applications and pipeline** — Search, filter, sort and move cards across seven stages. Quick import from pasted posting text or links, reuse templates, link recruiters and résumé versions, and review status history.
 - **Interviews and tasks** — Schedule rounds, detect conflicts and manage deadlines in a calendar or agenda. Review daily priorities and snooze in-app reminders.
 - **Analytics** — Track weekly goals, response rates, conversion and time in each stage. Compare sources and current résumé links using recorded milestones.
 - **Productivity** — Search with Ctrl or Cmd + K, export CSV or JSON, and switch between light and dark themes.
@@ -60,8 +62,8 @@ Run from `web/`. GitHub Actions runs the first three checks on pushes and pull r
 
 ```sh
 npm run lint
-npx tsc --noEmit
-node --test docs/tests/{analytics,application-reliability,auth-authorization,calendar,interviews,productivity,recruiters,reminders,resumes,salary,tasks}.mjs
+npx next typegen && npx tsc --noEmit
+node --test docs/tests/{analytics,application-reliability,auth-authorization,calendar,interviews,productivity,quick-capture,recruiters,reminders,resumes,salary,tasks}.mjs
 npm run build
 ```
 

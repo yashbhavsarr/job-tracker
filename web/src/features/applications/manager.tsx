@@ -13,18 +13,19 @@ import { Details } from "./details";
 import { InterviewEditor } from "../interviews/editor";
 
 type Dialog =
-  | { action: "add"; draft?: ApplicationFields }
+  | { action: "add"; draft?: ApplicationFields; capture?: boolean }
   | { action: "edit" | "detail" | "schedule"; item: Application }
   | { action: "delete"; item: ApplicationSummary };
 type Move = Extract<ApplicationChange, { action: "move" }>;
 
-export function ApplicationManager({ records, today, load, mutate, demo = false, add = false, pipeline = false, initial, company }: {
+export function ApplicationManager({ records, today, load, mutate, demo = false, add = false, capture = false, pipeline = false, initial, company }: {
   records: ApplicationSummary[];
   today: string;
   load: (id: string, includeHistory: boolean) => Promise<Application | null> | Application | null;
   mutate: (input: ApplicationChange) => Promise<MutationResult> | MutationResult;
   demo?: boolean;
   add?: boolean;
+  capture?: boolean;
   pipeline?: boolean;
   initial?: Application;
   company?: string;
@@ -36,7 +37,7 @@ export function ApplicationManager({ records, today, load, mutate, demo = false,
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
   const requestId = useRef<string | undefined>(undefined);
-  const [dialog, setDialog] = useState<Dialog | null>(initial ? { action: "detail", item: initial } : add ? { action: "add" } : null);
+  const [dialog, setDialog] = useState<Dialog | null>(initial ? { action: "detail", item: initial } : capture && !demo ? { action: "add", capture: true } : add ? { action: "add" } : null);
   const [visible, moveCard] = useOptimistic(records, (current, change: Move) =>
     current.map(item => item.id === change.id ? { ...item, status: change.status } : item)
   );
@@ -53,7 +54,7 @@ export function ApplicationManager({ records, today, load, mutate, demo = false,
     setDialog(null);
     setError("");
     requestId.current = undefined;
-    if (add || initial) router.replace("/dashboard/applications", { scroll: false });
+    if (add || initial || capture) router.replace("/dashboard/applications", { scroll: false });
   }
 
   async function open(item: ApplicationSummary, action: "edit" | "detail" | "delete") {
@@ -128,10 +129,11 @@ export function ApplicationManager({ records, today, load, mutate, demo = false,
         <Pipeline records={visible} move={move} open={open} busy={busy} />
       ) : (
         <ApplicationList company={company} records={visible} move={move} open={open} busy={busy} demo={demo}
-          add={() => { setError(""); setSuccess(""); setDialog({ action: "add" }); }} />
+          add={() => { setError(""); setSuccess(""); setDialog({ action: "add" }); }}
+          quickCapture={() => { setError(""); setSuccess(""); setDialog({ action: "add", capture: true }); }} />
       )}
       {(dialog?.action === "add" || dialog?.action === "edit") && (
-        <Editor draft={dialog.action === "add" ? dialog.draft : undefined} item={dialog.action === "edit" ? dialog.item : undefined} close={close} today={today} busy={busy}
+        <Editor capture={dialog.action === "add" && !!dialog.capture} draft={dialog.action === "add" ? dialog.draft : undefined} item={dialog.action === "edit" ? dialog.item : undefined} close={close} today={today} busy={busy}
           demo={demo} failure={error} save={save} />
       )}
       {dialog?.action === "detail" && <Details item={dialog.item} close={close} demo={demo}

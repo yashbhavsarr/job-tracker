@@ -10,7 +10,7 @@ import { FilterFields, MobileFilters } from "./filter-controls";
 import { colors } from "./status-colors";
 import { columns, defaults, useApplicationFilters, type Column } from "./filters";
 
-export function ApplicationList({ records, busy, demo, move, open, add, company }: {
+export function ApplicationList({ records, busy, demo, move, open, add, company, quickCapture }: {
   company?: string;
   records: ApplicationSummary[];
   busy: boolean;
@@ -18,6 +18,7 @@ export function ApplicationList({ records, busy, demo, move, open, add, company 
   move: (item: ApplicationSummary, status: Status) => void;
   open: (item: ApplicationSummary, action: "detail" | "edit" | "delete") => void;
   add: () => void;
+  quickCapture?: () => void;
 }) {
   const { filters, setFilters, sort, setSort, descending, setDescending, page, setPage } = useApplicationFilters();
   const locations = useMemo(() => [...new Set(records.map(item => item.location).filter(Boolean))].sort(), [records]);
@@ -41,7 +42,10 @@ export function ApplicationList({ records, busy, demo, move, open, add, company 
     <>
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <PageHeader title="Applications" description={demo ? "Demo workspace · Changes last until refresh." : "Track your roles and application dates."} />
-        <button className="primary mb-4" disabled={busy} onClick={add}>Add application</button>
+        <div className="mb-4 flex flex-wrap gap-2">
+          {!demo && quickCapture && <button className="secondary" disabled={busy} onClick={quickCapture}>Quick import</button>}
+          <button className="primary" disabled={busy} onClick={add}>Add application</button>
+        </div>
       </div>
       {company && <Link className="mb-4 block text-brand underline wrap-anywhere" href="/dashboard/applications">{company} · Show all companies</Link>}
       <Panel>

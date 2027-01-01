@@ -1,0 +1,31 @@
+# JobTrack V3 — Job discovery and capture
+
+**Goal:** remove repetitive data entry, then surface relevant roles and track real submissions. Keep the existing free-first Next.js/Supabase/Vercel architecture. V2 remains available on main until changes are reviewed. Each independently usable increment gets a feature branch and a pull request into main; the maintainer merges manually. Start the next dependent increment from the merged main. No paid API or automated external submission is required.
+
+## Planned pull requests
+
+| Phase | Deliverable | Acceptance / dependencies |
+| --- | --- | --- |
+| 12.1 | Quick capture: pasted posting text or link, editable draft, source inference, Saved default | Existing save RPC, no migration; parser tests, local browser save and isolation |
+| 12.2 | Duplicate detection and durable posting identity | Owner-scoped canonical provider IDs or reviewed URL; warnings for old records, transactional unique constraint for newly identified postings; concurrent retries and RLS tests |
+| 12.3 | Supported job URL import | Public authorized employer/ATS endpoint adapters; editable metadata and paste fallback; bounded response, timeout, strict host/path allowlist, no arbitrary URL fetch or redirects to private destinations |
+| 13 | Chrome/Edge capture extension | User clicks capture on current posting; minimal host permissions, user-reviewed draft, no scraping behind login, no credentials or résumé in URL, no broad background access; free unpacked installation |
+| 14 | Discover Jobs workspace | Opt-in employer catalog with permitted public feeds (evaluate Greenhouse, Lever, Ashby), search, location, work mode and freshness filters, bookmark and one-click capture; deduplication, bounded refresh, rate limits and clear source coverage |
+| 15 | Résumé profile and recommendations | Select an existing private résumé, explicitly consent to extraction; editable skills/roles/location, deterministic match reasons and missing qualifications; no external transfer by default; no invented hiring probabilities, no salary guesses |
+| 16 | Apply and track | Open original employer application, create or reuse Saved record, explicit submitted confirmation changes to Applied and records actual date/history; optional extension confirmation detection only with authorized access; no blind mass application, no CAPTCHA bypass |
+| 17 | Personal job alerts | On-demand refresh first, opt-in digest and scheduled refresh only within verified free quotas; deduplication, snooze, preferences, error/freshness state; no spam |
+| 18 | Final release | Full local logic, SQL and browser regression, isolation, responsive UX, accessibility, preview and production smoke gates; update documentation and tag only with maintainer approval |
+
+## Design rules
+
+- Source imports are suggestions, not proof that the user applied. Never infer submission from a click.
+- Keep INR expectations distinct from advertised compensation, including unknown or foreign currency.
+- Reuse existing application validation, links, idempotent saves, account isolation and task/history behavior.
+- Respect provider terms, availability and permitted endpoints. No universal LinkedIn/Naukri/Indeed API is assumed; paste and explicit user capture remain fallbacks.
+- Never send résumé contents to a third-party service without explicit permission; do not put sensitive data into logs or query strings.
+- Database migrations must be additive, tested in a disposable database, reviewed and applied independently by the maintainer before a dependent production deployment. No hosted writes in automated tests.
+- Stop and report unavailable API access or free-plan constraints rather than introduce paid dependencies silently.
+
+## Review gates
+
+Each PR includes focused tests, static checks, migration notes if required, and a short manual review checklist. Run authenticated browser tests only with the existing isolated local Supabase stack and dedicated test accounts. Keep the production database, main branch, deployment settings and legacy archive unchanged until the maintainer explicitly promotes changes. Later phases depend on earlier merged interfaces; the table is a roadmap, not a claim that features have been implemented.
