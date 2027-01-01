@@ -2,7 +2,7 @@
 
 JobTrack helps job seekers manage applications, interviews and follow-ups in one private workspace. [Open JobTrack](https://jobtrack-v2-one.vercel.app/) · [Explore the sample workspace](https://jobtrack-v2-one.vercel.app/demo) · [Release notes](RELEASE_NOTES.md)
 
-[V3 roadmap](web/docs/v3-roadmap.md)
+[V3 roadmap](web/docs/v3-roadmap.md) · [Install the free browser capture extension](extension/README.md)
 
 ## Workspace
 
@@ -63,8 +63,9 @@ Run from `web/`. GitHub Actions runs the first three checks on pushes and pull r
 ```sh
 npm run lint
 npx next typegen && npx tsc --noEmit
-node --test docs/tests/{analytics,application-reliability,auth-authorization,calendar,interviews,job-lookup,posting-identity,productivity,quick-capture,recruiters,reminders,resumes,salary,tasks}.mjs
+node --test docs/tests/{analytics,application-reliability,auth-authorization,browser-capture,calendar,interviews,job-lookup,posting-identity,productivity,quick-capture,recruiters,reminders,resumes,salary,tasks}.mjs
 npm run build
+node --test ../extension/tests/*.test.mjs
 ```
 
 The test command uses Bash brace expansion. For Chromium, follow the [local Supabase and two-account setup](web/e2e/README.md), then run `npm run test:e2e:install` and `npm run test:e2e`. Run SQL fixtures only in a [disposable PostgreSQL cluster](web/docs/database-migrations.md#testing-without-docker).

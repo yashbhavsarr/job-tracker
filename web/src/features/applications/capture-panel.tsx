@@ -1,4 +1,5 @@
 import { useState, useTransition } from "react";
+import { BrowserCaptureOffer } from "./browser-capture-offer";
 import { captureLimit, parseJobCapture, postingUrl, type CaptureDraft } from "./quick-capture";
 import { lookupJobPosting } from "@/server/job-lookup-actions";
 import type { LookupResult } from "@/server/job-lookup";
@@ -54,6 +55,13 @@ export function CapturePanel({ busy, apply }: { busy: boolean; apply: (fields: C
   return (
     <section className="mb-4 space-y-3 rounded-xl border border-line bg-paper p-4 text-sm">
       <p>Fetch details from individual Greenhouse and Lever job links. For other websites, paste the posting text or save its link manually.</p>
+      <BrowserCaptureOffer busy={disabled} apply={fields => {
+        resetFeedback();
+        setUrl(fields.url ?? "");
+        setText("");
+        apply(fields, true);
+        setMessage("Browser capture imported. Review details before saving.");
+      }} />
       <label className="block">Job link (optional)
         <input className="field" type="url" maxLength={2048} value={url} disabled={disabled}
           onChange={event => { setUrl(event.target.value); resetFeedback(); }} placeholder="https://…" />
