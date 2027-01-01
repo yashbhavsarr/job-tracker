@@ -22,7 +22,7 @@ async function PrivateWorkspace({ children }: { children: ReactNode }) {
   const account = await readAccount();
   return (
     <div id="private-dashboard">
-      <Workspace notifications={<><WorkspaceSearch /><Suspense fallback={<Skeleton className="size-10" />}><Bell /></Suspense></>}
+      <Workspace owner={user.id} notifications={<><WorkspaceSearch /><Suspense fallback={<Skeleton className="size-10" />}><Bell /></Suspense></>}
         accountMenu={<AccountMenu label={account.name} />}>
         {account.incomplete || account.failed ? <SetupRetry failed={account.failed} /> : children}
       </Workspace>
