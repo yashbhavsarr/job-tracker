@@ -8,7 +8,7 @@ import { Dialog } from "@/components/dialog";
 import { searchWorkspace } from "@/server/search";
 
 const commands = [
-  ["Overview", ""], ["Applications", "/applications"], ["Pipeline", "/pipeline"],
+  ["Overview", ""], ["Discover Jobs", "/discover"], ["Applications", "/applications"], ["Pipeline", "/pipeline"],
   ["Recruiters", "/recruiters"], ["Interviews", "/interviews"], ["Calendar", "/calendar"],
   ["Tasks", "/tasks"], ["Analytics", "/analytics"], ["Résumés", "/resumes"],
   ["Notifications", "/notifications"], ["Settings", "/settings"],

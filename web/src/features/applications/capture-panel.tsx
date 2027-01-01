@@ -4,9 +4,9 @@ import { captureLimit, parseJobCapture, postingUrl, type CaptureDraft } from "./
 import { lookupJobPosting } from "@/server/job-lookup-actions";
 import type { LookupResult } from "@/server/job-lookup";
 
-export function CapturePanel({ busy, apply }: { busy: boolean; apply: (fields: CaptureDraft, fetched?: boolean) => void }) {
+export function CapturePanel({ busy, apply, initialUrl = "" }: { initialUrl?: string; busy: boolean; apply: (fields: CaptureDraft, fetched?: boolean) => void }) {
   const [text, setText] = useState("");
-  const [url, setUrl] = useState("");
+  const [url, setUrl] = useState(initialUrl);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [preview, setPreview] = useState<Extract<LookupResult, { ok: true }> | null>(null);
