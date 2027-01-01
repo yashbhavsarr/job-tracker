@@ -123,7 +123,7 @@ function toDraft(target: Target, body: unknown): LookupResult {
       source: "Company website", ...(mode ? { mode } : {}) } };
 }
 
-async function boundedJson(response: Response): Promise<unknown> {
+export async function boundedJson(response: Response): Promise<unknown> {
   const declared = Number(response.headers.get("content-length"));
   if (declared > maxBytes || !/^application\/json(?:\s*;|$)/i.test(response.headers.get("content-type") ?? "") || !response.body) {
     await response.body?.cancel().catch(() => {});

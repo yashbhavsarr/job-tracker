@@ -5,7 +5,7 @@ import { postingIdentity } from "../applications/posting-identity";
 export type Provider = "Greenhouse" | "Lever" | "Lever EU";
 export type Board = { provider: Provider; slug: string; name: string };
 export type Job = { id: string; board: string; company: string; role: string; location: string;
-  mode?: ApplicationFields["mode"]; url: string; description: string; date?: string; dateKind?: "Updated" | "Posted" };
+  mode?: ApplicationFields["mode"]; url: string; description: string; date?: string; dateKind?: "Updated" | "Posted"; origin?: "Jooble" };
 export type Feed = { board: Board; jobs: Job[]; error?: string; limited?: boolean; fetchedAt?: string };
 export const maxBoards = 3;
 export const maxBookmarks = 300;
@@ -107,5 +107,5 @@ export function filterJobs(feeds: Feed[], filters: { query: string; location: st
 
 export function captureJob(job: Job): CaptureDraft {
   return { company: job.company, role: job.role, location: job.location, url: job.url,
-    source: "Company website", description: job.description, ...(job.mode ? { mode: job.mode } : {}) };
+    source: job.origin === "Jooble" ? "Other" : "Company website", description: job.description, ...(job.mode ? { mode: job.mode } : {}) };
 }

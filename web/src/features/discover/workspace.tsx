@@ -10,6 +10,7 @@ import { AlertCentre } from "./alert-centre";
 import { useAlertClock, useAlertStorage } from "./alert-storage";
 import { mergeAlertScan, reviewAlerts, unreadAlerts } from "./alerts";
 import { ProfileEditor } from "./profile-editor";
+import { JoobleSearch } from "./jooble-search";
 import { MatchDetails } from "./match-details";
 import { rankJobs, savedProfile, type Experience, type Profile } from "./recommendations";
 import type { ResumeChoice } from "../resumes/model";
@@ -30,6 +31,7 @@ function subscribe(callback: () => void) {
 const empty = () => "{}";
 const sections = [
   { id: "job-results", label: "Job results", icon: BriefcaseBusiness },
+  { id: "india-search", label: "India search", icon: Search },
   { id: "recommendation-profile", label: "Recommendation profile", icon: Sparkles },
   { id: "employer-boards", label: "Employer boards", icon: Building2 },
   { id: "job-alerts", label: "Job alerts", icon: Bell },
@@ -44,7 +46,7 @@ function currentSection() {
 const initialSection = () => "job-results" as const;
 const defaultFilters = { query: "", location: "", mode: "", days: "", bookmarked: false, hideTracked: false };
 
-export function DiscoverWorkspace({ owner, records, today, choices }: { owner: string; records: ApplicationSummary[]; today: string; choices: ResumeChoice[] | null }) {
+export function DiscoverWorkspace({ owner, records, today, choices, joobleEnabled }: { owner: string; records: ApplicationSummary[]; today: string; choices: ResumeChoice[] | null; joobleEnabled: boolean }) {
   const router = useRouter();
   const storageKey = "jobtrack:discover:v1:" + owner;
   const raw = useSyncExternalStore(subscribe, () => {
@@ -179,7 +181,7 @@ export function DiscoverWorkspace({ owner, records, today, choices }: { owner: s
   return <div className="space-y-5">
     <header className="flex flex-wrap items-center justify-between gap-4">
       <div><h1 className="text-2xl sm:text-3xl font-semibold tracking-tight">Discover Jobs</h1>
-        <p className="mt-1 text-sm text-muted">Find relevant openings from your connected employer boards.</p></div>
+        <p className="mt-1 text-sm text-muted">Find relevant openings from employer boards and India-wide search.</p></div>
       <button className="primary inline-flex items-center gap-2" type="button" onClick={refresh} disabled={loading || !prefs.boards.length}>
         <RefreshCw size={16} aria-hidden className={loading ? "animate-spin" : ""} />{loading ? "Refreshing…" : "Refresh jobs"}
       </button>
@@ -195,6 +197,9 @@ export function DiscoverWorkspace({ owner, records, today, choices }: { owner: s
     </nav>
     {error && <p role="alert" className="rounded-lg border border-line bg-panel p-3 text-sm">{error}</p>}
     {notice && <p role="status" className="rounded-lg border border-line bg-panel p-3 text-sm">{notice} <Link href="/dashboard/applications" className="text-brand underline">Open applications</Link></p>}
+    <div hidden={activeSection !== "india-search"}>
+      <JoobleSearch enabled={joobleEnabled} profile={profile} records={records} capture={capture} />
+    </div>
     <div hidden={activeSection !== "job-alerts"}>
       <AlertCentre state={alerts.state} error={alerts.error} update={alerts.update} profile={profile} boards={prefs.boards}
         feeds={feeds} records={records} loading={loading} refresh={refresh} apply={setApplyJob} />
@@ -277,6 +282,7 @@ export function DiscoverWorkspace({ owner, records, today, choices }: { owner: s
         <div className="mt-4 flex flex-wrap justify-center gap-2">
           {!prefs.boards.length ? <a href="#employer-boards" className="primary">Connect a board</a> : !feeds.length ? <button type="button" className="primary" disabled={loading} onClick={refresh}>Load jobs</button> : <button className="secondary" type="button" onClick={() => { setFilters(defaultFilters); setRecommendedOnly(false); setLevel(""); setLimit(24); }}>Reset search</button>}
           {feeds.length > 0 && <a href="#employer-boards" className="secondary">Review sources</a>}
+          <a href="#india-search" className="secondary">Search across India</a>
         </div></div>}
       <div className="grid gap-3">
         {jobs.slice(0, limit).map(({job, match}) => {

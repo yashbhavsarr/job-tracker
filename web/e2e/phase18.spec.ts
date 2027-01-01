@@ -50,6 +50,13 @@ test.describe("Phase 18 Discover release regression", () => {
       await page.setViewportSize({ width, height: 900 });
       await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
     }
+    await navigation.getByRole("link", { name: "India search" }).click();
+    await expect(page.getByRole("region", { name: "India job search" })).toBeVisible();
+    await expect(navigation.getByRole("link", { name: "India search" })).toHaveAttribute("aria-current", "location");
+    await expect(page.getByRole("region", { name: "Discovered jobs" })).toBeHidden();
+    await page.setViewportSize({ width: 360, height: 900 });
+    await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+    await page.setViewportSize({ width: 1440, height: 900 });
     const first = await page.evaluate(() => Object.fromEntries(Object.entries(localStorage).filter(([key]) => key.startsWith("jobtrack:discover:") || key.startsWith("jobtrack:recommendations:"))));
     const second = await browser.newContext({ storageState: accounts[1].state });
     try {
