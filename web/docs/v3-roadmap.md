@@ -17,6 +17,11 @@
 | 18 | Final release | Full local logic, SQL and browser regression, isolation, responsive UX, accessibility, preview and production smoke gates; update documentation and tag only with maintainer approval |
 | 19 | Discover UX and relevance | Results-first sections, improved profile matching and alert review. |
 | 20 | India-wide Jooble search | Optional server-only API key, manual search and bounded pagination, local profile ranking and prefilled capture. Live provider access requires verification. |
+| 21 | Additional employer providers | Himalayas remote employer feeds (India filter), Ashby link-only capture because aggregation is unsupported. |
+| 22 | Unified search, durable cross-platform duplicate detection and caching | Reuse supported provider APIs and capture. |
+| 23 | Search shortcuts and capture | LinkedIn, Google Jobs, Indeed and Naukri links. |
+| 24 | Cross-source recommendations | Profile-based ranking; optional Groq after free allowance verification. |
+| 25 | Alerts and release testing | Optimize job alerts and verify release before tagging. |
 
 ## Design rules
 

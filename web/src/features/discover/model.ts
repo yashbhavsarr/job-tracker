@@ -2,10 +2,10 @@ import type { ApplicationFields, ApplicationSummary } from "@/types/application"
 import type { CaptureDraft } from "../applications/quick-capture";
 import { postingIdentity } from "../applications/posting-identity";
 
-export type Provider = "Greenhouse" | "Lever" | "Lever EU";
+export type Provider = "Greenhouse" | "Lever" | "Lever EU" | "Ashby" | "Himalayas";
 export type Board = { provider: Provider; slug: string; name: string };
 export type Job = { id: string; board: string; company: string; role: string; location: string;
-  mode?: ApplicationFields["mode"]; url: string; description: string; date?: string; dateKind?: "Updated" | "Posted"; origin?: "Jooble" };
+  mode?: ApplicationFields["mode"]; url: string; description: string; date?: string; dateKind?: "Updated" | "Posted"; origin?: "Jooble" | "Himalayas"; expiresAt?: number };
 export type Feed = { board: Board; jobs: Job[]; error?: string; limited?: boolean; fetchedAt?: string };
 export const maxBoards = 3;
 export const maxBookmarks = 300;
@@ -15,9 +15,10 @@ export function boardKey(board: Board) { return board.provider + ":" + board.slu
 export function parseBoard(value: unknown): Board | null {
   if (!value || typeof value !== "object" || Array.isArray(value)) return null;
   const { provider, slug, name } = value as Record<string, unknown>;
-  if (provider !== "Greenhouse" && provider !== "Lever" && provider !== "Lever EU") return null;
+  if (provider !== "Greenhouse" && provider !== "Lever" && provider !== "Lever EU" && provider !== "Ashby" && provider !== "Himalayas") return null;
   if (typeof slug !== "string" || !/^[A-Za-z0-9_-]{1,100}$/.test(slug) ||
     slug.toLowerCase() === "internal") return null;
+  if (provider === "Himalayas" && !/^[a-z0-9-]{1,100}$/.test(slug)) return null;
   if (typeof name !== "string" || !name.trim() || name.length > 120 || /\p{Cc}/u.test(name)) return null;
   return { provider, slug, name: name.trim() };
 }
@@ -36,10 +37,12 @@ export function parseCatalog(value: unknown): Board[] | null {
 export function boardFromLink(link: string, name: string): Board | null {
   if (link.length > 2048 || /[\s\p{Cc}\\]/u.test(link)) return null;
   const match = /^https:\/\/([^/?#]+)\/([A-Za-z0-9_-]{1,100})\/?(?:\?[^#]*)?(?:#.*)?$/i.exec(link);
+  const himalayas = /^https:\/\/himalayas\.app\/companies\/([a-z0-9-]{1,100})(?:\/jobs)?\/?(?:\?[^#]*)?(?:#.*)?$/i.exec(link);
+  if (himalayas) return parseBoard({ provider: "Himalayas", slug: himalayas[1].toLowerCase(), name });
   if (!match) return null;
   const host = match[1].toLowerCase();
   const provider = host === "boards.greenhouse.io" || host === "job-boards.greenhouse.io" ? "Greenhouse" :
-    host === "jobs.lever.co" ? "Lever" : host === "jobs.eu.lever.co" ? "Lever EU" : null;
+    host === "jobs.lever.co" ? "Lever" : host === "jobs.eu.lever.co" ? "Lever EU" : host === "jobs.ashbyhq.com" ? "Ashby" : null;
   return parseBoard({ provider, slug: match[2], name });
 }
 
@@ -54,11 +57,31 @@ export function catalogStorage(raw: string) {
 }
 
 export function boardEndpoint(board: Board, descriptions = false) {
+  if (board.provider === "Ashby") return null;
+  if (board.provider === "Himalayas") return "https://himalayas.app/jobs/api/search?company=" + board.slug + "&country=IN&page=1";
   return board.provider === "Greenhouse" ? "https://boards-api.greenhouse.io/v1/boards/" + board.slug + "/jobs" + (descriptions ? "?content=true" : "") :
     "https://" + (board.provider === "Lever EU" ? "api.eu.lever.co" : "api.lever.co") + "/v0/postings/" + board.slug + "?mode=json&limit=100";
 }
 
+export function boardPage(board: Board) {
+  if (board.provider === "Ashby") return "https://jobs.ashbyhq.com/" + board.slug;
+  if (board.provider === "Himalayas") return "https://himalayas.app/companies/" + board.slug + "/jobs";
+  return null;
+}
+
+export function supportsAlerts(board: Board) {
+  return board.provider !== "Ashby" && board.provider !== "Himalayas";
+}
+
+// Local tracking only; database-level provider identity is deferred.
+export function himalayasPosting(url: unknown) {
+  if (typeof url !== "string" || url.length > 2048 || /[\s\p{Cc}\\]/u.test(url)) return null;
+  const match = /^https:\/\/himalayas\.app\/companies\/([a-z0-9-]{1,100})\/jobs\/([a-z0-9-]{1,150})(?:\/apply)?\/?(?:\?[^#]*)?(?:#.*)?$/.exec(url);
+  return match && match[1].length + match[2].length <= 189 ? { id: "himalayas:" + match[1] + ":" + match[2], slug: match[1] } : null;
+}
+
 export function trackedJob(job: Job, records: ApplicationSummary[]) {
+  if (job.origin === "Himalayas") return records.find(record => himalayasPosting(record.url)?.id === job.id);
   return records.find(record => record.postingIdentity === job.id) ??
     records.find(record => postingIdentity(record.url ?? "") === job.id);
 }
@@ -88,7 +111,7 @@ export function filterJobs(feeds: Feed[], filters: { query: string; location: st
   const trackedIds = new Set<string>();
   if (filters.hideTracked) for (const record of records) {
     if (record.postingIdentity) trackedIds.add(record.postingIdentity);
-    const fromURL = postingIdentity(record.url ?? "");
+    const fromURL = postingIdentity(record.url ?? "") ?? himalayasPosting(record.url)?.id;
     if (fromURL) trackedIds.add(fromURL);
   }
   return feeds.flatMap(feed => feed.jobs).filter(job => {
@@ -107,5 +130,5 @@ export function filterJobs(feeds: Feed[], filters: { query: string; location: st
 
 export function captureJob(job: Job): CaptureDraft {
   return { company: job.company, role: job.role, location: job.location, url: job.url,
-    source: job.origin === "Jooble" ? "Other" : "Company website", description: job.description, ...(job.mode ? { mode: job.mode } : {}) };
+    source: job.origin ? "Other" : "Company website", description: job.description, ...(job.mode ? { mode: job.mode } : {}) };
 }
