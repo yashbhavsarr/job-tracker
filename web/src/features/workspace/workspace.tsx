@@ -3,7 +3,7 @@
 import { useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Bell, ChevronRight, ListChecks, Menu, PanelLeftClose, PanelLeftOpen, X } from "lucide-react";
+import { Bell, BriefcaseBusiness, ChevronRight, ListChecks, Menu, PanelLeftClose, PanelLeftOpen, X } from "lucide-react";
 import { Brand } from "@/components/links";
 import ThemeToggle from "@/components/theme-toggle";
 import { ApplicationFiltersProvider } from "../applications/filters";
@@ -18,6 +18,7 @@ function workspaceLinks(authenticated: boolean) {
     disabled: authenticated && !["Overview", "Applications", "Pipeline", "Recruiters", "Interviews", "Calendar", "Analytics", "Résumé", "Settings"].includes(item.label),
   }));
   if (authenticated) {
+    links.splice(1, 0, { label: "Discover Jobs", href: "/dashboard/discover", icon: BriefcaseBusiness, disabled: false });
     links.splice(links.findIndex(item => item.label === "Calendar") + 1, 0, {
       label: "Tasks", href: "/dashboard/tasks", icon: ListChecks, disabled: false,
     });

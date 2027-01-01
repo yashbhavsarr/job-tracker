@@ -139,6 +139,27 @@ local.describe("Private workspace regression", () => {
     expect(result.data).toMatchObject({ status: "saved", source: "LinkedIn" });
   });
 
+  local("discover employer catalog persists locally and validates board links without fetching", async ({ page, fixture }) => {
+    const { name } = fixture;
+    await page.goto("/dashboard/discover");
+    await expect(heading(page, "Discover Jobs")).toBeVisible();
+    await field(page, "Employer name").fill(name);
+    await field(page, "Public board URL").fill("https://example.invalid/acme");
+    await button(page, "Add board").click();
+    await expect(page.getByRole("alert")).toContainText("public Greenhouse or Lever board URL");
+    await field(page, "Public board URL").fill("https://job-boards.greenhouse.io/" + name);
+    await button(page, "Add board").click();
+    const remove = button(page, "Remove board " + name);
+    await expect(remove).toBeVisible();
+    await page.reload();
+    await expect(remove).toBeVisible();
+    await expect(button(page, "Refresh jobs")).toBeEnabled();
+    await remove.click();
+    await expect(remove).toHaveCount(0);
+    await page.reload();
+    await expect(remove).toHaveCount(0);
+  });
+
   local("duplicate posting IDs block saves and possible matches require review", async ({ page, fixture }) => {
     const { name, account: { db, owner } } = fixture;
     const postingId = Date.now().toString() + Math.floor(Math.random() * 1000000).toString().padStart(6, "0");

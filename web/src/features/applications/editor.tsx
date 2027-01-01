@@ -9,11 +9,13 @@ import { blankApplication } from "./fields";
 import { salaryRange } from "./salary";
 import { Templates } from "./templates";
 import { CapturePanel } from "./capture-panel";
+import type { CaptureDraft } from "./quick-capture";
 import { duplicateMatches } from "./posting-identity";
 import { DuplicateNotice } from "./duplicates";
 
-export function Editor({ item, draft, close, today, save, busy, failure, demo, records = [], capture = false }: {
+export function Editor({ item, draft, close, today, save, busy, failure, demo, records = [], capture = false, captureDraft }: {
   capture?: boolean;
+  captureDraft?: CaptureDraft;
   records?: ApplicationSummary[];
   draft?: ApplicationFields; item?: Application; close: () => void; today: string; busy: boolean; failure?: string; demo: boolean;
   save: (fields: ApplicationFields, recruiterId?: string | null, resumeId?: string | null) => void;
@@ -29,11 +31,11 @@ export function Editor({ item, draft, close, today, save, busy, failure, demo, r
       }
     }
     fields.currency = item?.currency ?? "INR";
-    return fields;
+    return captureDraft ? { ...fields, ...captureDraft, status: "Saved" } : fields;
   });
   const [recruiter, setRecruiter] = useState(item?.contact?.id ?? "");
   const [error, setError] = useState("");
-  const [modeConfirmed, setModeConfirmed] = useState(!capture);
+  const [modeConfirmed, setModeConfirmed] = useState(!capture || !!captureDraft?.mode);
   const [reviewed, setReviewed] = useState("");
   const matches = !demo && (!item || item.company !== data.company || item.role !== data.role || item.url !== data.url)
     ? duplicateMatches(data, records, item?.id).map(match => ({
@@ -91,7 +93,7 @@ export function Editor({ item, draft, close, today, save, busy, failure, demo, r
 
   return (
     <Dialog title={item ? "Edit application" : capture ? "Quick import" : "Add application"} close={close}>
-      {!demo && capture && <CapturePanel busy={busy} apply={(fields, fetched) => {
+      {!demo && capture && <CapturePanel initialUrl={captureDraft?.url} busy={busy} apply={(fields, fetched) => {
         setData(current => ({ ...current, ...fields }));
         if (fields.mode) setModeConfirmed(true);
         else if (fetched) setModeConfirmed(false);

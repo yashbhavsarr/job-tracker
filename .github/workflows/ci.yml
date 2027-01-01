@@ -24,7 +24,7 @@ jobs:
       - run: npm run lint
       - run: npx next typegen && npx tsc --noEmit
       - name: Local logic tests
-        run: node --test docs/tests/{analytics,application-reliability,auth-authorization,browser-capture,calendar,interviews,job-lookup,posting-identity,productivity,quick-capture,recruiters,reminders,resumes,salary,tasks}.mjs
+        run: node --test docs/tests/{analytics,application-reliability,auth-authorization,browser-capture,calendar,discovery,interviews,job-lookup,posting-identity,productivity,quick-capture,recruiters,reminders,resumes,salary,tasks}.mjs
 
       - name: Browser extension logic tests
         run: node --test ../extension/tests/*.test.mjs
