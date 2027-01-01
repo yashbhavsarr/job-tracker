@@ -146,7 +146,7 @@ local.describe("Private workspace regression", () => {
     await field(page, "Employer name").fill(name);
     await field(page, "Public board URL").fill("https://example.invalid/acme");
     await button(page, "Add board").click();
-    await expect(page.getByRole("alert")).toContainText("public Greenhouse or Lever board URL");
+    await expect(page.getByRole("alert").filter({ hasText: "public Greenhouse or Lever board URL" })).toBeVisible();
     await field(page, "Public board URL").fill("https://job-boards.greenhouse.io/" + name);
     await button(page, "Add board").click();
     const remove = button(page, "Remove board " + name);

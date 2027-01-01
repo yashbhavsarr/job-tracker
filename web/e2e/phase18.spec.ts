@@ -15,14 +15,14 @@ test.describe("Phase 18 Discover release regression", () => {
     await name.fill(fixture.name);
     await url.fill("https://example.com/jobs");
     await add.click();
-    await expect(page.getByRole("alert")).toContainText("public Greenhouse or Lever board URL");
+    await expect(page.getByRole("alert").filter({ hasText: "public Greenhouse or Lever board URL" })).toBeVisible();
     await url.fill("https://job-boards.greenhouse.io/jobtrack-fixture");
     await add.click();
     await expect(boards.getByText("1/3 connected")).toBeVisible();
     await name.fill("Duplicate");
     await url.fill("https://job-boards.greenhouse.io/jobtrack-fixture");
     await add.click();
-    await expect(page.getByRole("alert")).toContainText("already added");
+    await expect(page.getByRole("alert").filter({ hasText: "already added" })).toBeVisible();
 
     await profile.getByRole("textbox", { name: "Confirmed skills (comma-separated)" }).fill("Apex, LWC");
     await profile.getByRole("textbox", { name: "Preferred role" }).fill("Salesforce Developer");
