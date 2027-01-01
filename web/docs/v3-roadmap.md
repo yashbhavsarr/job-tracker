@@ -15,6 +15,8 @@
 | 16 | Apply and track | Create or reuse Saved from a discovered posting, open original employer application, explicitly confirm actual submission from Discover or Applications; date/history and duplicate protection. [Guide](apply-and-track.md). No automated external submission or extension confirmation detection. |
 | 17 | Personal job alerts | Opt-in browser-local alerts on explicit board refresh, skill/role criteria, digest, unread counts, read/snooze/dismiss, bounded deduplication, provider failure and freshness. [Guide](job-alerts.md). Scheduled and email delivery deferred until verified free quotas and infrastructure. |
 | 18 | Final release | Full local logic, SQL and browser regression, isolation, responsive UX, accessibility, preview and production smoke gates; update documentation and tag only with maintainer approval |
+| 19 | Discover UX and relevance | Results-first sections, improved profile matching and alert review. |
+| 20 | India-wide Jooble search | Optional server-only API key, manual search and bounded pagination, local profile ranking and prefilled capture. Live provider access requires verification. |
 
 ## Design rules
 

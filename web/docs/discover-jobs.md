@@ -13,3 +13,13 @@ Open Discover Jobs in the authenticated sidebar. Job results is the default view
 Provider documentation: [Greenhouse Job Board API](https://docs.greenhouse.io/job-board), [Lever Postings API](https://github.com/lever/postings-api), [Ashby public job board API](https://developers.ashbyhq.com/docs/public-job-posting-api). Ashby was evaluated but deferred until its canonical posting identity can be made durable in the database; current duplicate enforcement covers Greenhouse and Lever. No paid key, scraping of signed-in boards, or application submission is implemented.
 
 No database migration is required. Run the deterministic discovery logic tests from `web/` with `node --test docs/tests/discovery.mjs`. They mock provider responses; they do not access real employer feeds or hosted data.
+
+## India search (Jooble)
+
+Use the **India search** section to search Jooble by job keyword and location. Use my profile fills only your preferred role and location; no résumé, skill list, account identifier, or private application data is sent to Jooble. Results are ranked locally within the returned page, without removing jobs that do not match the profile. Provider counts may differ from usable listings.
+
+Setup: request an India API key at [Jooble API](https://in.jooble.org/api/about), review the applicable terms and quota, and set `JOOBLE_API_KEY` as a server-only environment variable in Vercel (or `.env.local` for local testing). Never use a `NEXT_PUBLIC_` variable or commit the key. The feature is disabled without configuration. The provider documents a shared 100-request daily free allowance per country key; each manual search or page request counts. Limits may change. The application additionally limits each server process to three searches per account and fifteen total per minute; multiple serverless instances can have separate windows. There is no scheduled search or automatic pagination.
+
+Open the provider's original listing or capture a prefilled Saved application and review it. JobTrack detects previously saved Jooble listing URLs in the current account; database-level canonical Jooble identity and cross-provider duplicate enforcement are not included in this phase. Employer-board alerts, bookmarks and Apply & track remain unchanged. No new migration or automated submission. Actual live coverage and key access require maintainer verification.
+
+Run `node --test docs/tests/jooble.mjs` for mocked provider, validation, quota, and account-access tests.
