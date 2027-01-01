@@ -7,7 +7,7 @@
 | Phase | Deliverable | Acceptance / dependencies |
 | --- | --- | --- |
 | 12.1 | Quick capture: pasted posting text or link, editable draft, source inference, Saved default | Existing save RPC, no migration; parser tests, local browser save and isolation |
-| 12.2 | Duplicate detection and durable posting identity | Owner-scoped canonical provider IDs or reviewed URL; warnings for old records, transactional unique constraint for newly identified postings; concurrent retries and RLS tests |
+| 12.2 | Duplicate detection and durable posting identity | Owner-scoped canonical provider IDs (LinkedIn, Indeed, Greenhouse, Lever); warnings for old records and unknown URLs, transactional unique index for newly identified postings; retry and RLS tests. No historical backfill. |
 | 12.3 | Supported job URL import | Public authorized employer/ATS endpoint adapters; editable metadata and paste fallback; bounded response, timeout, strict host/path allowlist, no arbitrary URL fetch or redirects to private destinations |
 | 13 | Chrome/Edge capture extension | User clicks capture on current posting; minimal host permissions, user-reviewed draft, no scraping behind login, no credentials or résumé in URL, no broad background access; free unpacked installation |
 | 14 | Discover Jobs workspace | Opt-in employer catalog with permitted public feeds (evaluate Greenhouse, Lever, Ashby), search, location, work mode and freshness filters, bookmark and one-click capture; deduplication, bounded refresh, rate limits and clear source coverage |

@@ -31,6 +31,8 @@ export type ApplicationFields = {
 
 export type ApplicationSummary = Pick<ApplicationFields, "company" | "role" | "currency" | "source" | "location" | "mode" | "status" | "date"> & {
   id: string;
+  url?: string;
+  postingIdentity?: string | null;
   submittedOn?: string | null;
   updatedAt?: string;
 };

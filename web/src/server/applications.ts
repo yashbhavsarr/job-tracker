@@ -34,10 +34,10 @@ export function statusLabel(status: DbStatus) {
   return label(dbStatus, status);
 }
 
-const summaryColumns = "id, salary_min_inr, salary_max_inr, salary_min_usd, salary_max_usd, source, role, location, work_mode, status, saved_on, applied_on, updated_at, companies(name)";
+const summaryColumns = "id, salary_min_inr, salary_max_inr, salary_min_usd, salary_max_usd, source, role, location, work_mode, status, saved_on, applied_on, updated_at, posting_url, posting_identity, companies(name)";
 const overviewColumns = `${summaryColumns}, application_status_history(new_status)`;
 type SummaryRow = Pick<Database["public"]["Tables"]["applications"]["Row"],
-  "id" | "salary_min_inr" | "salary_max_inr" | "salary_min_usd" | "salary_max_usd" | "role" | "source" | "location" | "work_mode" | "status" | "saved_on" | "applied_on" | "updated_at"
+  "id" | "salary_min_inr" | "salary_max_inr" | "salary_min_usd" | "salary_max_usd" | "role" | "source" | "location" | "work_mode" | "status" | "saved_on" | "applied_on" | "updated_at" | "posting_url" | "posting_identity"
 > & {
   companies: { name: string };
   application_status_history?: { new_status: DbStatus }[];
@@ -51,6 +51,7 @@ function summary(row: SummaryRow): ApplicationSummary {
     status: statusLabel(row.status), mode: label(dbMode, row.work_mode),
     date: (row.status === "saved" ? row.saved_on : row.applied_on) ?? row.applied_on ?? "",
     submittedOn: row.applied_on, updatedAt: row.updated_at,
+    url: row.posting_url ?? "", postingIdentity: row.posting_identity,
   };
 }
 
@@ -79,7 +80,7 @@ export async function readApplication(id: string, includeHistory: boolean): Prom
   const { client, user } = await requireAccountContext();
   if (await hasRecovery(user)) redirect("/reset-password");
   const { data, error } = await client.from("applications")
-    .select(`${summaryColumns}, recruiters(id, name, email), resumes(id, name, version), description, notes, posting_url,
+    .select(`${summaryColumns}, recruiters(id, name, email), resumes(id, name, version), description, notes,
       tasks(title, due_on, completed_at), interviews(round_name, scheduled_on, outcome, scheduled_at)`)
     .eq("tasks.title", followUpTitle).is("tasks.completed_at", null)
     .eq("interviews.round_name", applicationRound).eq("interviews.outcome", "scheduled").is("interviews.scheduled_at", null)

@@ -1,6 +1,6 @@
 ﻿import { useEffect, useState, type FormEvent } from "react";
 import { Dialog } from "@/components/dialog";
-import { modes, sources, statuses, type Application, type ApplicationFields } from "@/types/application";
+import { modes, sources, statuses, type Application, type ApplicationFields, type ApplicationSummary } from "@/types/application";
 import { loadResumeChoices } from "@/server/resume-actions";
 import { ResumeSelector } from "../resumes/selector";
 import { initialResume, resumeChange, type ResumeChoice } from "../resumes/model";
@@ -9,9 +9,12 @@ import { blankApplication } from "./fields";
 import { salaryRange } from "./salary";
 import { Templates } from "./templates";
 import { CapturePanel } from "./capture-panel";
+import { duplicateMatches } from "./posting-identity";
+import { DuplicateNotice } from "./duplicates";
 
-export function Editor({ item, draft, close, today, save, busy, failure, demo, capture = false }: {
+export function Editor({ item, draft, close, today, save, busy, failure, demo, records = [], capture = false }: {
   capture?: boolean;
+  records?: ApplicationSummary[];
   draft?: ApplicationFields; item?: Application; close: () => void; today: string; busy: boolean; failure?: string; demo: boolean;
   save: (fields: ApplicationFields, recruiterId?: string | null, resumeId?: string | null) => void;
 }) {
@@ -31,6 +34,14 @@ export function Editor({ item, draft, close, today, save, busy, failure, demo, c
   const [recruiter, setRecruiter] = useState(item?.contact?.id ?? "");
   const [error, setError] = useState("");
   const [modeConfirmed, setModeConfirmed] = useState(!capture);
+  const [reviewed, setReviewed] = useState("");
+  const matches = !demo && (!item || item.company !== data.company || item.role !== data.role || item.url !== data.url)
+    ? duplicateMatches(data, records, item?.id).map(match => ({
+      ...match, blocked: match.blocked && (!item || data.url !== item.url),
+    })) : [];
+  const reviewKey = JSON.stringify([data.company, data.role, data.url, matches.map(match => match.record.id)]);
+  const blocked = matches.some(match => match.blocked);
+  const confirmed = reviewed === reviewKey;
 
   const [choices, setChoices] = useState<ResumeChoice[] | null>();
   const [resume, setResume] = useState(item?.linkedResume?.id ?? "");
@@ -54,6 +65,8 @@ export function Editor({ item, draft, close, today, save, busy, failure, demo, c
   function submit(event: FormEvent) {
     event.preventDefault();
     if (!demo && choices === undefined) return;
+    if (blocked) return setError("This posting is already tracked. Update the existing record instead.");
+    if (matches.length && !confirmed) return setError("Review the possible duplicates before saving.");
     if (capture && !modeConfirmed) return setError("Choose the work mode before saving.");
     if (!data.company.trim() || !data.role.trim()) return setError("Enter a company and job role.");
     if (data.salaryMin && data.salaryMax && Number(data.salaryMin) > Number(data.salaryMax)) {
@@ -129,6 +142,7 @@ export function Editor({ item, draft, close, today, save, busy, failure, demo, c
           {input("followUp", "Follow-up date", "date")}
           {input("interviewDate", demo ? "Interview date" : "Application interview date", "date")}
           <div className="sm:col-span-2">{input("url", "Posting URL", "url")}</div>
+          <DuplicateNotice matches={matches} confirmed={confirmed} confirm={value => setReviewed(value ? reviewKey : "")} />
           {(["description", "notes"] as const).map(key => (
             <label key={key} className="sm:col-span-2">{key === "description" ? "Job description" : "Notes"}
               <textarea className="field" rows={3} maxLength={4000} value={data[key]} onChange={event => change(key, event.target.value)} />
@@ -138,7 +152,7 @@ export function Editor({ item, draft, close, today, save, busy, failure, demo, c
             {(error || failure) && <p role="alert" className="mb-3 font-medium text-ink">{error || failure}</p>}
             <div className="flex flex-wrap justify-end gap-3">
               <button type="button" className="secondary" onClick={close}>Cancel</button>
-              <button className="primary disabled:opacity-50" disabled={!demo && choices === undefined}>{busy ? "Saving…" : "Save application"}</button>
+              <button className="primary disabled:opacity-50" disabled={blocked || (matches.length > 0 && !confirmed) || (!demo && choices === undefined)}>{busy ? "Saving…" : "Save application"}</button>
             </div>
           </div>
         </fieldset>
