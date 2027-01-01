@@ -1,3 +1,21 @@
+# JobTrack 3.0.0 — release candidate
+
+JobTrack V3 makes keeping applications organized easier without requiring paid AI APIs.
+
+- **Quick capture:** paste job text or a supported posting URL to review an editable draft; owner-scoped posting identities prevent duplicate new records.
+- **Browser capture extension:** free unpacked Chrome/Edge extension with explicit capture, minimal permissions, and a review step.
+- **Discover Jobs:** follow up to three public Greenhouse or Lever employer boards, filter and bookmark jobs, and refresh on demand.
+- **Résumé recommendations:** consent-based, bounded browser-local PDF skill extraction, editable profile, transparent skill coverage and role preferences.
+- **Apply & track:** create or reuse a Saved record, visit the employer's original application, then explicitly confirm actual submission.
+- **Job alerts:** opt-in browser-local matching digest, read/snooze/dismiss, and bounded duplicate history.
+- **Release hardening:** disposable PostgreSQL and authenticated Chromium gates in CI, dependency remediation, responsive Discover navigation and indexed membership checks.
+
+No universal job-board search, auto-submission, scheduled/email alerts, paid API, or cross-device synchronization of local recommendation/board/alert preferences is included. Source descriptions and title signals are not hiring predictions. External posting availability may change.
+
+Before publishing the v3.0.0 tag, follow the [V3 release checklist](web/docs/v3-release.md). Automated checks must pass on the final commit; hosted migration parity and production smoke remain distinct gates. Phase 18 adds no database migration.
+
+---
+
 # JobTrack 2.0.0
 
 JobTrack now brings applications, interviews, contacts, résumés and tasks together in a private workspace. Try the sample workspace at [JobTrack demo](https://jobtrack-v2-one.vercel.app/demo).

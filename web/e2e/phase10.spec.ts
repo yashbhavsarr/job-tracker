@@ -46,7 +46,9 @@ test("empty application workspace", async ({ page, accounts }, info) => {
   await page.goto("/dashboard/applications");
   await expect(page.getByText(/^0 of 0 applications$/)).toBeVisible();
   await expect(page.getByText(/No applications yet/)).toBeVisible();
-  await page.screenshot({ path: info.outputPath("empty.png") });
+  // Screenshot must not inject caret styles into a still-hydrating tree.
+  await expect(page.getByRole("button", { name: "Search workspace" })).toBeEnabled();
+  await page.screenshot({ path: info.outputPath("empty.png"), caret: "initial" });
 });
 
 test("workspace layout across breakpoints and themes", async ({ page, fixture }, info) => {

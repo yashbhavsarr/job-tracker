@@ -66,6 +66,13 @@ export function trackedJob(job: Job, records: ApplicationSummary[]) {
 export function filterJobs(feeds: Feed[], filters: { query: string; location: string; mode: string; days: string; bookmarked: boolean; hideTracked: boolean },
   bookmarks: string[], records: ApplicationSummary[], now: number) {
   const seen = new Set<string>();
+  const bookmarkIds = new Set(bookmarks);
+  const trackedIds = new Set<string>();
+  if (filters.hideTracked) for (const record of records) {
+    if (record.postingIdentity) trackedIds.add(record.postingIdentity);
+    const fromURL = postingIdentity(record.url ?? "");
+    if (fromURL) trackedIds.add(fromURL);
+  }
   return feeds.flatMap(feed => feed.jobs).filter(job => {
     if (seen.has(job.id)) return false;
     seen.add(job.id);
@@ -76,8 +83,8 @@ export function filterJobs(feeds: Feed[], filters: { query: string; location: st
       const date = job.date ? Date.parse(job.date) : NaN;
       if (!Number.isFinite(date) || date > now || date < now - Number(filters.days) * 86400000) return false;
     }
-    if (filters.bookmarked && !bookmarks.includes(job.id)) return false;
-    return !filters.hideTracked || !trackedJob(job, records);
+    if (filters.bookmarked && !bookmarkIds.has(job.id)) return false;
+    return !filters.hideTracked || !trackedIds.has(job.id);
   }).sort((a, b) => (b.date ?? "").localeCompare(a.date ?? "") || a.role.localeCompare(b.role) || a.id.localeCompare(b.id));
 }
 

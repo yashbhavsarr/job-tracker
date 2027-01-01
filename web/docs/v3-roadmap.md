@@ -1,6 +1,6 @@
 # JobTrack V3 — Job discovery and capture
 
-**Goal:** remove repetitive data entry, then surface relevant roles and track real submissions. Keep the existing free-first Next.js/Supabase/Vercel architecture. V2 remains available on main until changes are reviewed. Each independently usable increment gets a feature branch and a pull request into main; the maintainer merges manually. Start the next dependent increment from the merged main. No paid API or automated external submission is required.
+**Goal:** remove repetitive data entry, then surface relevant roles and track real submissions. Keep the existing free-first Next.js/Supabase/Vercel architecture. V2 remains preserved by the v2.0.0 tag; reviewed increments are merged into main. Each independently usable increment gets a feature branch and a pull request into main; the maintainer merges manually. Start the next dependent increment from the merged main. No paid API or automated external submission is required.
 
 ## Planned pull requests
 
@@ -28,4 +28,4 @@
 
 ## Review gates
 
-Each PR includes focused tests, static checks, migration notes if required, and a short manual review checklist. Run authenticated browser tests only with the existing isolated local Supabase stack and dedicated test accounts. Keep the production database, main branch, deployment settings and legacy archive unchanged until the maintainer explicitly promotes changes. Later phases depend on earlier merged interfaces; the table is a roadmap, not a claim that features have been implemented.
+Each PR includes focused tests, static checks, migration notes if required, and a short review checklist. Run authenticated browser tests only with the existing isolated local Supabase stack and dedicated test accounts. Keep the production database, main branch, deployment settings and legacy archive unchanged until the maintainer explicitly promotes changes. Later phases depend on earlier merged interfaces; the table is a roadmap, not a claim that features have been implemented.

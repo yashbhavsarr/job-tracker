@@ -1,4 +1,4 @@
-# JobTrack 2.0 database workflow
+# JobTrack database workflow
 
 ## Canonical source
 
@@ -160,6 +160,15 @@ For a full local stack, install a Docker-compatible runtime and start it before 
 `npx supabase migration list`. Use `npx supabase stop` when finished. Keep local CLI state,
 keys and environment files out of version control. A fresh local stack supplies the Auth
 schema and roles, so skip the test bootstrap there.
+
+## Automated disposable SQL regression
+
+`bash scripts/test-sql.sh` (Linux/Bash with Docker) starts a new private
+PostgreSQL 17 container without published ports, applies all 11 migrations
+and runs 13 regression scripts at the relevant schema versions, including
+the mock Storage policy checks and apply-tracking. It never reads a database
+URL or contacts the hosted project. The container is removed when finished.
+GitHub Actions runs this on PRs and main pushes.
 
 ## Testing without Docker
 

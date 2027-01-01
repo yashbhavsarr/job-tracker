@@ -21,6 +21,7 @@ jobs:
           cache: npm
           cache-dependency-path: web/package-lock.json
       - run: npm ci
+      - run: npm audit --audit-level=moderate
       - run: npm run lint
       - run: npx next typegen && npx tsc --noEmit
       - name: Local logic tests
@@ -36,3 +37,41 @@ jobs:
           NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_fixture
           AUTH_RECOVERY_SECRET: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
           NEXT_TELEMETRY_DISABLED: '1'
+
+  sql-regression:
+    if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash scripts/test-sql.sh
+
+  browser-regression:
+    if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.18.0'
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+      - name: Install Chromium and system dependencies
+        run: npx playwright install --with-deps chromium --only-shell
+        env:
+          PLAYWRIGHT_BROWSERS_PATH: '0'
+      - name: Start disposable Supabase
+        run: npx supabase start --exclude "realtime,imgproxy,mailpit,edge-runtime,logflare,vector,supavisor,studio,postgres-meta" > "$RUNNER_TEMP/jobtrack-supabase-start.log"
+      - name: Authenticated and public browser regression
+        run: node e2e/run-isolated.mjs
+      - name: Stop disposable Supabase
+        if: always()
+        run: npx supabase stop --no-backup

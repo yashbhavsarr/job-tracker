@@ -1,8 +1,8 @@
-# JobTrack 2.0
+# JobTrack 3.0
 
 JobTrack helps job seekers manage applications, interviews and follow-ups in one private workspace. [Open JobTrack](https://jobtrack-v2-one.vercel.app/) · [Explore the sample workspace](https://jobtrack-v2-one.vercel.app/demo) · [Release notes](RELEASE_NOTES.md)
 
-[V3 roadmap](web/docs/v3-roadmap.md) · [Install the free browser capture extension](extension/README.md)
+[V3 implementation roadmap](web/docs/v3-roadmap.md) · [Install the free browser capture extension](extension/README.md)
 
 ## Workspace
 
@@ -66,9 +66,10 @@ Generate the recovery secret locally with `node -e "console.log(require('node:cr
 
 ## Verification
 
-Run from `web/`. GitHub Actions runs the first three checks on pushes and pull requests. The explicit test list excludes the hosted isolation script.
+Run from `web/`. GitHub Actions runs the dependency audit, lint, type generation, logic tests, extension tests and fixture production build on pushes and pull requests. Pull requests and main pushes also run the SQL suite in a disposable PostgreSQL 17 container and the full Chromium suite with disposable local Supabase accounts. The explicit logic test list excludes the hosted isolation script.
 
 ```sh
+npm audit --audit-level=moderate
 npm run lint
 npx next typegen && npx tsc --noEmit
 node --test docs/tests/{analytics,application-reliability,apply-tracking,auth-authorization,browser-capture,calendar,discovery,interviews,job-alerts,job-lookup,posting-identity,productivity,quick-capture,recommendations,recruiters,reminders,resumes,salary,tasks}.mjs
@@ -76,7 +77,7 @@ npm run build
 node --test ../extension/tests/*.test.mjs
 ```
 
-The test command uses Bash brace expansion. For Chromium, follow the [local Supabase and two-account setup](web/e2e/README.md), then run `npm run test:e2e:install` and `npm run test:e2e`. Run SQL fixtures only in a [disposable PostgreSQL cluster](web/docs/database-migrations.md#testing-without-docker).
+The test command uses Bash brace expansion. For Chromium, follow the [local Supabase and two-account setup](web/e2e/README.md), then run `npm run test:e2e:install` and `npm run test:e2e`. Run SQL fixtures only in a [disposable PostgreSQL cluster](web/docs/database-migrations.md#testing-without-docker). On Linux with Docker, `bash scripts/test-sql.sh` creates and destroys its own isolated container. See [release checklist](web/docs/v3-release.md) for the production gates and limitations.
 
 | Phase 10 verification | Result |
 | --- | --- |
@@ -85,4 +86,4 @@ The test command uses Bash brace expansion. For Chromium, follow the [local Supa
 | Playwright | 27 passed across runs, including console and hydration checks |
 | Lint, TypeScript, production build and diff check | Passed |
 
-The browser suite covered empty and populated workspaces at 360, 768, 1024 and 1440px. A local connection reset interrupted a résumé test, which passed on rerun. See the [release requirements](RELEASE_NOTES.md#release-requirements) for hosted verification.
+The browser suite covered empty and populated workspaces at 360, 768, 1024 and 1440px. A local connection reset interrupted a résumé test, which passed on rerun. See the [V3 release checklist](web/docs/v3-release.md) for hosted verification. The V2 results above are historical, not proof of the current V3 browser run.

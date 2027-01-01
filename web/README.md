@@ -1,6 +1,6 @@
-# JobTrack 2.0
+# JobTrack 3.0
 
-JobTrack 2.0 uses Next.js 16 App Router, React 19, strict TypeScript 5 and Tailwind CSS 4.
+JobTrack 3.0 uses Next.js 16 App Router, React 19, strict TypeScript 5 and Tailwind CSS 4.
 The frontend runs without credentials or paid services. Use `web/` as the Vercel project root.
 
 ## Frontend
@@ -16,7 +16,8 @@ The frontend runs without credentials or paid services. Use `web/` as the Vercel
 - `/demo/pipeline` supports dragging between seven stages with dnd-kit. Use the status selector on each card for keyboard access.
 - `/demo/analytics` shows weekly and monthly Recharts trends, the conversion funnel, current status and company totals. Expand View counts for a text alternative.
 - `/demo/settings` controls theme, weekly goal and demo reset. Profile editing and notifications are unavailable.
-- Recruiters, Interviews, Calendar and Résumé have upcoming pages.
+- The private workspace includes recruiters, interviews, calendar, résumé library, tasks and reminders.
+- `/dashboard/discover` supports selected Greenhouse and Lever employer boards, browser-local résumé skill matching, opt-in alerts and review-confirmed application tracking. See [V3 release checklist](docs/v3-release.md).
 
 ## Demo behavior
 
