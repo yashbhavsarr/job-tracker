@@ -112,3 +112,49 @@
 @media (prefers-reduced-motion: reduce) {
   .workspace *, .workspace *::before, .workspace *::after { transition: none; animation: none; }
 }
+
+/* Keep the page scrollable above the phone shortcuts and system gesture area. */
+@media (max-width: 47.999rem) {
+  html:has(.mobile-nav) { scroll-padding-bottom: calc(5rem + env(safe-area-inset-bottom)); }
+  .workspace main { padding-bottom: calc(5.5rem + env(safe-area-inset-bottom)); }
+  .mobile-nav { padding-bottom: env(safe-area-inset-bottom); box-shadow: 0 -4px 18px #102d2008; }
+  .mobile-nav [aria-current] span { background: var(--tint); }
+  .workspace-top { gap: .25rem; padding-inline: .5rem; }
+  .workspace-top > div { gap: .125rem; }
+  .workspace-top button { min-width: 2.75rem; }
+  .workspace main :is(h1,h2,h3), .workspace label, .workspace fieldset { min-width: 0; }
+  .workspace .field, .field { max-width: 100%; font-size: 1rem; }
+  .workspace :is(.primary,.secondary), .workspace nav[aria-label="Workspace"] a { min-height: 2.75rem; }
+  .workspace :is(.primary,.secondary) { padding-inline: .875rem; }
+  .workspace input[type="date"], .workspace input[type="time"] { min-width: 0; max-width: 100%; }
+}
+@media (max-width: 39.999rem) {
+  body:has(dialog[open]) { overflow: hidden; }
+  .jt-dialog {
+    width: calc(100vw - 1rem);
+    max-width: none;
+    max-height: calc(100dvh - 1rem - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+    scroll-padding-block: 4.75rem 6rem;
+  }
+  .jt-dialog > header { padding: .5rem .75rem .5rem 1rem; }
+  .jt-dialog > header button { width: 2.75rem; height: 2.75rem; }
+  .editor-actions {
+    position: sticky;
+    bottom: 0;
+    z-index: 1;
+    margin: 0 -1rem -1rem;
+    padding: .75rem 1rem max(.75rem, env(safe-area-inset-bottom));
+    border-top: 1px solid var(--line);
+    background: var(--panel);
+  }
+  .editor-actions .primary { flex: 1; }
+  .application-actions { width: 100%; }
+  .application-actions button:not([aria-label]) { flex: 1 0 auto; }
+  .workspace .application-actions button { padding-inline: .5rem; }
+  .application-actions [aria-label="Templates"] { display: grid; place-items: center; width: 2.75rem; }
+  .discover-nav a { position: relative; flex-direction: column; gap: .35rem; padding: .625rem .125rem; font-size: .75rem; }
+  .discover-nav span[aria-hidden] { position: absolute; top: .125rem; right: 0; font-size: .625rem; }
+}
+@media (max-height: 28rem) {
+  .editor-actions, .jt-dialog > header { position: static; }
+}

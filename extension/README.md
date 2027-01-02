@@ -13,7 +13,9 @@ On updates, pull the latest files and click Reload on the extensions page. Versi
 
 ## Capture a job
 
-Open an individual posting, click the JobTrack toolbar icon, and review the fields. Click **Open in JobTrack**. In the Quick import dialog, click **Use browser capture**, complete any missing fields and choose Saved or Applied yourself. Save when ready. Existing duplicate checks still apply.
+After updating the unpacked extension, click **Reload** on the browser’s Extensions page. Open an individual posting and click JobTrack. For a link-only posting, copy the job header first and paste it into **Paste job details**. Include the employer and role on separate lines, followed by location and work mode. Click **Fill empty fields** and review the suggestions. The pasted text becomes the job description, up to 4,000 characters. Remove private details before sharing the draft.
+
+Click **Open in JobTrack**. In the Quick import dialog, click **Use browser capture**, complete any missing fields and choose Saved or Applied yourself. Save when ready. Existing duplicate checks still apply.
 
 - Greenhouse, Lever (including EU) and Ashby: capture public JSON-LD JobPosting metadata when present and unambiguous; otherwise capture the link.
 - LinkedIn, Indeed (US/India, including in.indeed.com) and Naukri: direct posting URL capture only. No scraping signed-in content. Editable fields can be filled in the popup or JobTrack.

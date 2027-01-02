@@ -1,4 +1,4 @@
-import { Ellipsis, Pencil, Trash2 } from "lucide-react";
+import { LayoutTemplate, Ellipsis, Pencil, Trash2 } from "lucide-react";
 import { readableDay } from "./salary";
 import Link from "next/link";
 import { useEffect, useMemo } from "react";
@@ -10,7 +10,7 @@ import { FilterFields, MobileFilters } from "./filter-controls";
 import { colors } from "./status-colors";
 import { columns, defaults, useApplicationFilters, type Column } from "./filters";
 
-export function ApplicationList({ records, busy, demo, move, open, add, company, quickCapture }: {
+export function ApplicationList({ records, busy, demo, move, open, add, company, quickCapture, templates }: {
   company?: string;
   records: ApplicationSummary[];
   busy: boolean;
@@ -18,6 +18,7 @@ export function ApplicationList({ records, busy, demo, move, open, add, company,
   move: (item: ApplicationSummary, status: Status) => void;
   open: (item: ApplicationSummary, action: "detail" | "edit" | "delete") => void;
   add: () => void;
+  templates?: () => void;
   quickCapture?: () => void;
 }) {
   const { filters, setFilters, sort, setSort, descending, setDescending, page, setPage } = useApplicationFilters();
@@ -42,7 +43,10 @@ export function ApplicationList({ records, busy, demo, move, open, add, company,
     <>
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <PageHeader title="Applications" description={demo ? "Demo workspace · Changes last until refresh." : "Track your roles and application dates."} />
-        <div className="mb-4 flex flex-wrap gap-2">
+        <div className="application-actions mb-4 flex flex-wrap items-center gap-2">
+          {!demo && templates && <button className="secondary inline-flex items-center gap-2" aria-label="Templates" title="Templates" disabled={busy} onClick={templates}>
+            <LayoutTemplate size={17} aria-hidden /><span className="hidden sm:inline">Templates</span>
+          </button>}
           {!demo && quickCapture && <button className="secondary" disabled={busy} onClick={quickCapture}>Quick import</button>}
           <button className="primary" disabled={busy} onClick={add}>Add application</button>
         </div>
@@ -82,17 +86,26 @@ export function ApplicationList({ records, busy, demo, move, open, add, company,
             <div className="space-y-3 lg:hidden">
               {items.map(item => (
                 <article key={item.id} className="rounded-xl border border-line p-3 text-sm wrap-anywhere">
-                  <h2 className="font-semibold">{item.role}</h2>
-                  <p className="text-brand">{item.company}</p>
-                  <p className="mt-1 text-muted">{item.location || "—"} · {item.mode}</p>
-                  <p className="mb-3 text-muted">{item.status === "Saved" ? "Saved" : "Applied"} · {readableDay(item.date)}</p>
+                  <div className="flex items-center gap-3">
+                    <span aria-hidden className="metric-icon grid size-10 shrink-0 place-items-center rounded-xl font-semibold">
+                      {Array.from(item.company.trim())[0]?.toUpperCase()}
+                    </span>
+                    <div className="min-w-0">
+                      <h2 className="text-base font-semibold">{item.role}</h2>
+                      <p className="text-brand">{item.company}</p>
+                    </div>
+                  </div>
+                  <p className="mt-3 text-muted">{item.location || "—"} · {item.mode}</p>
+                  <p className="mb-3 text-xs text-muted">{item.status === "Saved" ? "Saved" : "Applied"} · {readableDay(item.date)}</p>
                   <StatusSelect item={item} disabled={busy} move={move} />
-                  <div className="mt-2 flex flex-wrap justify-between gap-1 text-brand">
+                  <div className="mt-3 grid grid-cols-3 gap-1 border-t border-line pt-1 text-brand">
                     {(["detail", "edit", "delete"] as const).map(action => {
                       const label = action === "detail" ? "View" : action === "edit" ? "Edit" : "Delete";
                       return (
-                        <button key={action} className="min-h-11 px-2 font-medium underline" disabled={busy}
+                        <button key={action} className="inline-flex min-h-11 items-center justify-center gap-1 rounded-lg text-xs font-semibold hover:bg-paper" disabled={busy}
                           aria-label={label + " " + item.role + " at " + item.company} onClick={() => open(item, action)}>
+                          {action === "edit" && <Pencil size={13} aria-hidden />}
+                          {action === "delete" && <Trash2 size={13} aria-hidden />}
                           {label}
                         </button>
                       );

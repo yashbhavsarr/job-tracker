@@ -51,7 +51,7 @@ function Card({ item, move, open, busy }: CardProps) {
 function Column({ status, records, ...actions }: PipelineProps & { status: Status }) {
   const { setNodeRef, isOver } = useDroppable({ id: status });
   return (
-    <section ref={setNodeRef} className={`min-h-80 w-full min-w-0 shrink-0 snap-start sm:w-64 space-y-3 rounded-card border p-3 ${isOver ? "border-brand bg-line" : "border-line"}`}>
+    <section ref={setNodeRef} id={"stage-" + status} tabIndex={-1} aria-label={status + " stage"} className={`min-h-48 sm:min-h-80 w-full min-w-0 shrink-0 snap-start sm:w-64 space-y-3 rounded-card border p-3 ${isOver ? "border-brand bg-line" : "border-line"}`}>
       <h2 className="flex items-center gap-2 text-sm font-semibold"><span className={"size-2.5 rounded-full " + colors[status]} />{status}<span className="ml-auto rounded-md bg-panel px-2 py-1 text-xs text-muted">{records.length}</span></h2>
       {records.map(item => <Card key={item.id} item={item} {...actions} />)}
       {!records.length && <p className="py-8 text-center text-sm text-muted">No cards</p>}
@@ -84,14 +84,27 @@ export function Pipeline({ records, move, open, busy }: PipelineProps) {
     <>
       <PageHeader title="Pipeline" description={(open ? "" : "Demo workspace · ") +
         "Drag cards or choose a status. Scroll sideways for more stages."} />
-      <div className="mb-5 max-w-sm"><Search query={query} change={setQuery} /></div>
+      <div className="mb-4 grid gap-2 sm:max-w-sm">
+        <Search query={query} change={setQuery} />
+        <select className="field sm:hidden" aria-label="Jump to stage" defaultValue="" onChange={event => {
+          const stage = document.getElementById("stage-" + event.target.value);
+          event.target.value = "";
+          stage?.focus({ preventScroll: true });
+          stage?.scrollIntoView({ block: "nearest", inline: "start", behavior: "instant" });
+        }}>
+          <option value="" disabled>Jump to stage</option>
+          {statuses.map(status => <option key={status} value={status}>
+            {status} ({visible.filter(item => item.status === status).length})
+          </option>)}
+        </select>
+      </div>
       {!visible.length && <p role="status" className="mb-4 text-muted">
         {records.length ? "No matching applications." : "No applications yet."}
       </p>}
       <DndContext id={open ? "dashboard-pipeline" : "demo-pipeline"} sensors={sensors}
         collisionDetection={pointerWithin} onDragStart={event => setActive(records.find(item => item.id === event.active.id))}
         onDragEnd={drop} onDragCancel={() => setActive(undefined)}>
-        <div role="region" aria-label="Pipeline stages" tabIndex={0} className="flex max-w-full snap-x snap-proximity gap-4 overflow-x-auto pb-5 sm:snap-none">
+        <div role="region" aria-label="Pipeline stages" tabIndex={0} className="flex max-w-full items-start snap-x snap-proximity sm:items-stretch gap-4 overflow-x-auto pb-5 sm:snap-none">
           {statuses.map(status => (
             <Column key={status} status={status} records={visible.filter(item => item.status === status)}
               open={open} busy={busy} move={(item, next) => {

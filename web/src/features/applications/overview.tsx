@@ -18,8 +18,8 @@ export function ApplicationCounts({ metrics }: {
     <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
       {cards.map(({ label, value, icon: Icon }) => (
         <Panel key={label} className="flex flex-col justify-between gap-1">
-          <div className="flex flex-wrap items-center gap-2 text-xs font-semibold text-muted">
-            <Icon size={30} className="metric-icon rounded-lg p-1.5" /> {label}
+          <div className="flex flex-col items-start gap-2 text-xs font-semibold text-muted sm:flex-row sm:items-center">
+            <Icon size={30} className="metric-icon shrink-0 rounded-lg p-1.5" /> {label}
           </div>
           <strong className="text-2xl font-semibold tracking-tight">{value}</strong>
         </Panel>

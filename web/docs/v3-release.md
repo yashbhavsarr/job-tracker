@@ -2,7 +2,7 @@
 
 The release candidate includes the merged capture, duplicate prevention,
 browser extension, employer discovery, recommendation, apply-and-track and
-job-alert increments. Phases 20–25 add Jooble India search, Himalayas, unified search, platform shortcuts, cross-source recommendations and alerts. Phase 25 introduces no new migration or paid service.
+job-alert increments. Phases 20–25 add Jooble India search, Himalayas, unified search, platform shortcuts, cross-source recommendations and alerts. [Phase 26](phase-26.md) adds local header parsing, mobile navigation and a simpler editor. Phases 25 and 26 require no additional migration or paid service.
 
 ## Pull request gate
 
@@ -13,6 +13,8 @@ job-alert increments. Phases 20–25 add Jooble India search, Himalayas, unified
 - [ ] Verify the full Chromium job passes with zero skipped or flaky tests,
   including authenticated two-account isolation. These tests use real local
   Supabase, synthetic fixtures and no live employer calls.
+- [ ] Reload extension 0.2.0. Try a link-only posting with a pasted header, check that edits survive filling and confirm that saving requires review.
+- [ ] At 320 and 390 px check the phone navigation, editor actions, stage picker and dark theme. Verify existing salary values survive edits in a workspace export.
 - [ ] Review the PR and manually merge into main. Verify the checks on main.
 
 ## Production gate (maintainer only)

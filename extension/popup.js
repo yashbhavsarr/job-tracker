@@ -1,3 +1,4 @@
+import { parseJobCapture } from "./quick-capture.js";
 import { normalizePostingLink, normalizeCapture, readPublicMetadata, chooseMetadata } from "./capture.js";
 
 const form = document.getElementById("capture");
@@ -5,6 +6,19 @@ const status = document.getElementById("status");
 const button = document.getElementById("send");
 const keys = ["url", "company", "role", "location", "mode", "description"];
 const fields = Object.fromEntries(keys.map(key => [key, document.getElementById(key)]));
+
+const fill = document.getElementById("fill");
+fill.addEventListener("click", () => {
+  const draft = parseJobCapture(fields.description.value);
+  let count = 0;
+  for (const key of ["role", "company", "location", "mode"]) {
+    if (!fields[key].value.trim() && draft[key]) {
+      fields[key].value = draft[key];
+      count++;
+    }
+  }
+  status.textContent = count ? "Check the suggested details below." : "No new details found. Enter missing fields below.";
+});
 
 async function prepare() {
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
@@ -25,7 +39,7 @@ async function prepare() {
   if (!data) return;
   for (const key of keys) fields[key].value = data[key];
   status.textContent = data.role ? posting.provider + " details captured. Review or correct them below."
-    : posting.provider + " link captured. Add details if available, or complete them in JobTrack.";
+    : posting.provider + " link captured. Paste the job header below.";
   form.hidden = false;
 }
 

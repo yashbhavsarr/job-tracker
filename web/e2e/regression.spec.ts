@@ -86,11 +86,13 @@ local.describe("Private workspace regression", () => {
     await field(draft, "Job posting text").fill("Company: " + name + "\nJob title: " + name + "\nLocation: Ahmedabad");
     const posting = "https://www.linkedin.com/jobs/view/" + Date.now().toString() + Math.floor(Math.random() * 1000000).toString().padStart(6, "0");
     await field(draft, "Job link (optional)").fill(posting);
-    await button(draft, "Fetch job details").click();
-    await expect(draft.getByRole("alert")).toContainText("Automatic lookup supports individual Greenhouse and Lever postings only");
+    await expect(button(draft, "Fetch job details")).toBeDisabled();
+    await expect(draft.getByText(/LinkedIn supports link capture only/)).toBeVisible();
+    await field(draft, "Location").fill("Gandhinagar");
     await expect(field(draft, "Company *")).toHaveValue("");
     await button(draft, "Fill application details").click();
     await expect(field(draft, "Company *")).toHaveValue(name);
+    await expect(field(draft, "Location")).toHaveValue("Gandhinagar");
     await expect(field(draft, "Job role *")).toHaveValue(name);
     await expect(field(draft, "Posting URL")).toHaveValue(posting);
     await expect(draft.getByRole("combobox", { name: "Work mode", exact: true })).toHaveValue("");

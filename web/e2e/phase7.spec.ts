@@ -133,6 +133,8 @@ test.describe("Phase 7", () => {
 
   test("switches defaults, preserves both links, switches and unlinks a résumé", async ({ page, fixture }) => {
     const { name, account: { db, owner } } = fixture;
+    // This single journey performs two uploads, multiple saves and library reloads.
+    test.setTimeout(150_000);
     const previous = await db.from("resumes").select("id").match({ user_id: owner, is_default: true }).maybeSingle();
     expect(previous.error).toBeNull();
     expect(previous.data).toBeNull();

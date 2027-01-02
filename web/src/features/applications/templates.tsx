@@ -29,7 +29,7 @@ export function Templates({ apply }: { apply: (fields: Partial<ApplicationFields
         const identity = { id: item?.id ?? "", version: item?.updated_at ?? "" };
         const fields = {
           name: String(form?.get("name")), company: String(form?.get("company")), role: String(form?.get("role")),
-          salaryMin: String(form?.get("salaryMin")), salaryMax: String(form?.get("salaryMax")),
+          salaryMin: String(current?.salary_min_inr ?? ""), salaryMax: String(current?.salary_max_inr ?? ""),
           location: String(form?.get("location")), description: String(form?.get("description")),
           mode: modes.find(mode => mode === form?.get("mode")) ?? "Remote", source: sources.find(source => source === form?.get("source")) ?? "" as const,
         };
@@ -63,9 +63,9 @@ export function Templates({ apply }: { apply: (fields: Partial<ApplicationFields
         </>}
       </div>
       {action === "apply" && item && <Confirm title="Apply template?" action="Apply" close={close}
-        description="Replace company, role, location, work mode, source, salary (INR) and description in this draft. Check any selected recruiter before saving."
+        description="Start a new application with these job details. You can review them before saving."
         confirm={() => {
-          apply({ salaryMin: String(item.salary_min_inr ?? ""), salaryMax: String(item.salary_max_inr ?? ""),
+          apply({
             company: item.company, role: item.role, location: item.location, description: item.description,
             mode: modes.find(mode => mode === item.work_mode), source: sources.find(source => source === item.source) ?? "" });
           close();
@@ -86,8 +86,6 @@ export function Templates({ apply }: { apply: (fields: Partial<ApplicationFields
             <label>Source<select name="source" className="field" defaultValue={current?.source ?? ""}>
               <option value="">Unknown</option>{sources.map(source => <option key={source}>{source}</option>)}
             </select></label>
-            <label>Minimum salary (₹)<input className="field" name="salaryMin" type="number" min="0" step="0.01" defaultValue={current?.salary_min_inr ?? ""} /></label>
-            <label>Maximum salary (₹)<input className="field" name="salaryMax" type="number" min="0" step="0.01" defaultValue={current?.salary_max_inr ?? ""} /></label>
             <label>Job description<textarea name="description" className="field" maxLength={4000} defaultValue={current?.description} /></label>
             {error && <Feedback state="error">{error}</Feedback>}
             <button className="primary">Save template</button>

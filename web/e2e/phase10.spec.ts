@@ -3,41 +3,28 @@ import { target } from "./target";
 
 test.skip(!target, "Requires isolated local Supabase.");
 
-test("legacy USD survives an edit and is explicitly replaced by INR", async ({ page, fixture }) => {
+test("edits preserve historical USD and INR without salary controls", async ({ page, fixture }) => {
   const { name, account: { db } } = fixture;
-  const result = await db.rpc("save_application_with_source", {
-    p_company: name, p_role: name, p_date: "2025-01-01", p_status: "applied", p_work_mode: "remote",
-    p_request_id: crypto.randomUUID(), p_salary_min: 60000,
-  });
-  expect(result.error).toBeNull();
-  const url = "/dashboard/applications?application=" + result.data;
   const modal = page.getByRole("dialog");
-  const edit = async () => {
-    await page.goto(url);
-    await expect(modal).toContainText("USD");
-    await expect(modal).toContainText("$60,000");
+  for (const currency of ["USD", "INR"]) {
+    const usd = currency === "USD";
+    const result = await db.rpc(usd ? "save_application_with_source" : "save_application_inr", {
+      p_company: name, p_role: usd ? name : name + " second", p_date: "2025-01-01", p_status: "applied", p_work_mode: "remote",
+      p_request_id: crypto.randomUUID(), p_salary_min: usd ? 60000 : 600000,
+    });
+    expect(result.error).toBeNull();
+    await page.goto("/dashboard/applications?application=" + result.data);
     await modal.getByRole("button", { name: "Edit application" }).click();
-  };
-  const save = async () => {
+    await expect(modal.getByLabel(/salary|template/i)).toHaveCount(0);
+    await modal.getByLabel("Location", { exact: true }).fill("Ahmedabad");
     await modal.getByRole("button", { name: "Save application" }).click();
     await expect(modal).toHaveCount(0);
     await expect(page).toHaveURL(/\/dashboard\/applications$/);
-  };
-  await edit();
-  await save();
-  await edit();
-  await modal.getByRole("button", { name: "Replace with INR" }).click();
-  const salary = modal.getByLabel("Minimum salary (₹)");
-  await expect(salary).toHaveValue("");
-  await salary.fill("600000");
-  await expect(modal).toContainText("₹6,00,000");
-  await save();
-  await page.goto(url);
-  await expect(modal).toContainText("₹6,00,000");
-  const response = await page.request.get("/dashboard/settings/export?kind=workspace");
-  expect((await response.json()).applications).toContainEqual(expect.objectContaining({
-    id: result.data, salary_min_usd: null, salary_min_inr: 600000,
-  }));
+    const response = await page.request.get("/dashboard/settings/export?kind=workspace");
+    expect((await response.json()).applications).toContainEqual(expect.objectContaining({
+      id: result.data, location: "Ahmedabad", salary_min_usd: usd ? 60000 : null, salary_min_inr: usd ? null : 600000,
+    }));
+  }
 });
 
 test("empty application workspace", async ({ page, accounts }, info) => {

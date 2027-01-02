@@ -35,7 +35,13 @@ test.describe("Phase 17 job alerts", () => {
     await region.getByText("Matching preferences", { exact: true }).click();
     await region.getByLabel("Minimum skill coverage").selectOption("75");
     await expect(region.getByLabel("Minimum skill coverage")).toHaveValue("75");
-    await region.getByRole("checkbox", { name: "Strong profile matches only" }).check();
+    // Preferences are committed asynchronously under a cross-tab Web Lock.
+    const strongOnly = region.getByRole("checkbox", { name: "Strong profile matches only" });
+    await expect(strongOnly).not.toBeChecked();
+    await strongOnly.click();
+    await expect(strongOnly).toBeChecked();
+    await expect.poll(() => page.evaluate(key =>
+      JSON.parse(localStorage.getItem(key) ?? "{}").preferences?.strongOnly, key)).toBe(true);
     await page.reload();
     const saved = await page.evaluate(key => JSON.parse(localStorage.getItem(key) ?? "{}"), key);
     expect(saved.preferences.minCoverage).toBe(75);
