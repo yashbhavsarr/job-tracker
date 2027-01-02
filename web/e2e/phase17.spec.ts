@@ -35,9 +35,11 @@ test.describe("Phase 17 job alerts", () => {
     await region.getByText("Matching preferences", { exact: true }).click();
     await region.getByLabel("Minimum skill coverage").selectOption("75");
     await expect(region.getByLabel("Minimum skill coverage")).toHaveValue("75");
+    await region.getByRole("checkbox", { name: "Strong profile matches only" }).check();
     await page.reload();
     const saved = await page.evaluate(key => JSON.parse(localStorage.getItem(key) ?? "{}"), key);
     expect(saved.preferences.minCoverage).toBe(75);
+    expect(saved.preferences.strongOnly).toBe(true);
     expect(saved.seen).toContain(id);
     expect(saved.alerts).toEqual([]);
 
@@ -56,6 +58,21 @@ test.describe("Phase 17 job alerts", () => {
     await expect(region.getByText("75% skill coverage", { exact: true })).toHaveCount(0);
     await region.getByRole("button", { name: "Dismiss" }).click();
     await expect(region.getByText("No alerts awaiting review.")).toBeVisible();
+
+    // New-source snapshots remain local and use reconstructed canonical links.
+    await page.evaluate(({key,state,now}) => {
+      localStorage.setItem(key, JSON.stringify({...state, alerts: [
+        {...state.alerts[0], id:"jooble:-123", board:"Jooble:India", role:"Indexed fixture", tier:"strong"},
+        {...state.alerts[0], id:"himalayas:fixture:expired", board:"Himalayas:fixture", role:"Expired fixture", expiresAt:now}
+      ]}));
+    }, {key,state,now});
+    await page.reload();
+    await expect(region.getByRole("heading", {name:"Indexed fixture"})).toBeVisible();
+    await expect(region.getByRole("link", {name:"View posting"})).toHaveAttribute("href","https://in.jooble.org/jdp/-123");
+    await expect(region.getByText("1 unread", {exact:true})).toBeVisible();
+    await region.getByRole("button", {name:"Review (1)",exact:true}).click();
+    await expect(region.getByRole("heading", {name:"Expired fixture"})).toBeVisible();
+    await expect(region.getByRole("link", {name:"View posting"})).toHaveAttribute("href","https://himalayas.app/companies/fixture/jobs/expired");
 
     const other = await browser.newContext({ storageState: accounts[1].state });
     try {

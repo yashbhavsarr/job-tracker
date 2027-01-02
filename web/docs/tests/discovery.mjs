@@ -115,7 +115,7 @@ test("additional providers: Ashby is link-only, Himalayas targets a fixed India-
   assert.equal((await retrieveBoard(ashby, async () => assert.fail("Ashby must not be fetched"))).jobs.length, 0);
   assert.equal(remote.provider, "Himalayas");
   assert.equal(boardEndpoint(remote), "https://himalayas.app/jobs/api/search?company=acme&country=IN&page=1");
-  assert.equal(model.supportsAlerts(remote), false);
+  assert.equal(model.supportsAlerts(remote), true);
   for (const url of ["https://jobs.ashbyhq.com/acme/123", "https://himalayas.app.evil.com/companies/acme",
     "https://himalayas.app/companies/acme/jobs/engineer", "https://himalayas.app/companies/../acme", "http://himalayas.app/companies/acme"])
     assert.equal(boardFromLink(url, "Acme"), null);

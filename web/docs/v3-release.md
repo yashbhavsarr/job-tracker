@@ -2,8 +2,7 @@
 
 The release candidate includes the merged capture, duplicate prevention,
 browser extension, employer discovery, recommendation, apply-and-track and
-job-alert increments. Phase 18 adds automated release checks; it introduces
-no migration or paid services.
+job-alert increments. Phases 20–25 add Jooble India search, Himalayas, unified search, platform shortcuts, cross-source recommendations and alerts. Phase 25 introduces no new migration or paid service.
 
 ## Pull request gate
 
@@ -19,11 +18,12 @@ no migration or paid services.
 ## Production gate (maintainer only)
 
 - [ ] From web/, verify the linked project and `npx supabase migration list --remote`.
-  All 11 migrations should be present, ending with 20270101090000_posting_identity.
+  All 13 migrations should be present, ending with 20270102100000_indeed_india_identity.
   Inspect `npx supabase db push --remote --dry-run`. Do not apply unexpected
   migrations or run test fixtures on production.
 - [ ] Verify the Vercel production branch is main, root directory web/, and
   the deployment is Ready for the exact merged commit. Preserve the V2 tag.
+- [ ] Check configured Jooble search, a supported employer board and alert checks with your own account. Use a saved role and location, verify strong-only filtering, canonical links and duplicate suppression. Verify Capture application creates an editable Saved draft; do not assume an application was submitted.
 - [ ] Check the public landing page, demo and authentication redirect.
   Hosted account isolation, OAuth, email and signed URL delivery are separate
   environment checks; local coverage does not prove production behavior.
@@ -34,7 +34,7 @@ no migration or paid services.
 ## Scope and limitations
 
 Discovery is opt-in and refresh-based, not a universal search engine. Public
-Greenhouse and Lever feeds may be incomplete or unavailable. No external job
+Greenhouse, Lever, Himalayas and Jooble feeds may be incomplete, cached or unavailable. Jooble is optional and quota-limited; external platform searches and Ashby remain link-only. Alerts check on explicit requests only. No external job
 submission happens automatically; an explicit confirmation records an actual
 submission. The extension is unpacked, not a published store listing.
 Profiles, bookmarks and alerts are scoped by account in the current browser,
