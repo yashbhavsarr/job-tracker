@@ -27,7 +27,7 @@ export function normalizePostingLink(input) {
     match = /^\/jobs\/view\/(?:[A-Za-z0-9_-]+-)?([0-9]{1,25})\/?$/.exec(path);
     if (match) return { url: "https://www.linkedin.com/jobs/view/" + match[1], provider: "LinkedIn", metadata: false };
   }
-  if (/^(?:www\.)?indeed\.(?:com|co\.in)$/.test(host) && /^\/viewjob\/?$/.test(path)) {
+  if (/^(?:(?:www\.)?indeed\.(?:com|co\.in)|in\.indeed\.com)$/.test(host) && /^\/viewjob\/?$/.test(path)) {
     const keys = [...query.matchAll(/(?:^\?|&)jk=([^&]*)/g)];
     if (keys.length === 1 && /^[a-f0-9]{16}$/i.test(keys[0][1])) return {
       url: "https://" + host + "/viewjob?jk=" + keys[0][1].toLowerCase(), provider: "Indeed", metadata: false,

@@ -7,6 +7,9 @@ test("provider identity is stable across tracking parameters, host aliases and f
     assert.equal(postingIdentity(url), "linkedin:123");
   }
   assert.equal(postingIdentity("https://www.indeed.co.in/viewjob?from=search&jk=ABCDEF0123456789"), "indeed:abcdef0123456789");
+  assert.equal(postingIdentity("https://in.indeed.com/viewjob?jk=ABCDEF0123456789"), "indeed:abcdef0123456789");
+  assert.equal(postingIdentity("https://in.indeed.com.evil.test/viewjob?jk=ABCDEF0123456789"), null);
+  assert.equal(postingIdentity("https://in.indeed.com/jobs?vjk=ABCDEF0123456789"), null);
   assert.equal(postingIdentity("https://job-boards.greenhouse.io/acme/jobs/987?gh_src=xyz"), "greenhouse:acme:987");
   assert.equal(postingIdentity("https://jobs.lever.co/acme/12345678-1234-1234-1234-123456789ABC"), "lever:jobs.lever.co:acme:12345678-1234-1234-1234-123456789abc");
 });

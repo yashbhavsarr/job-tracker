@@ -9,14 +9,14 @@ Free, unpacked Manifest V3 extension. No store account, subscription, API key, n
 3. Enable Developer mode, choose **Load unpacked**, and select the repository's `extension/` folder.
 4. Pin JobTrack in your toolbar and sign in to JobTrack in the same browser profile.
 
-On updates, pull the latest files and click Reload on the extensions page.
+On updates, pull the latest files and click Reload on the extensions page. Version 0.1.1 adds the Indeed India individual posting hostname.
 
 ## Capture a job
 
 Open an individual posting, click the JobTrack toolbar icon, and review the fields. Click **Open in JobTrack**. In the Quick import dialog, click **Use browser capture**, complete any missing fields and choose Saved or Applied yourself. Save when ready. Existing duplicate checks still apply.
 
 - Greenhouse, Lever (including EU) and Ashby: capture public JSON-LD JobPosting metadata when present and unambiguous; otherwise capture the link.
-- LinkedIn, Indeed (US/India) and Naukri: direct posting URL capture only. No scraping signed-in content. Editable fields can be filled in the popup or JobTrack.
+- LinkedIn, Indeed (US/India, including in.indeed.com) and Naukri: direct posting URL capture only. No scraping signed-in content. Editable fields can be filled in the popup or JobTrack.
 - Other job boards, search pages or unsupported URLs: use JobTrack's existing paste/URL Quick import.
 
 The pending draft lasts up to ten minutes, is scoped to the newly opened tab, and is removed when accepted, discarded, or the tab closes. If prompted to sign in, sign in in that same tab and then open Applications → Quick import within ten minutes. If the tab or draft is lost, reopen the job and capture again. A captured job is not proof of submission.

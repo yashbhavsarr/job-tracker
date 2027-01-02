@@ -65,7 +65,42 @@ test.describe("Phase 18 Discover release regression", () => {
     }
     const search = page.getByRole("region", { name: "Search jobs" });
     await expect(search.getByRole("button", { name: "Search jobs", exact: true })).toBeEnabled();
+    await expect(page.getByRole("region", { name: "Search other job platforms" }).getByRole("button", { name: "LinkedIn", exact: true })).toBeDisabled();
     await search.getByRole("button", { name: "Use my preferences" }).click();
+    await expect(search.getByRole("searchbox", { name: "Job keyword" })).toHaveValue("Salesforce Developer");
+    const platforms = page.getByRole("region", { name: "Search other job platforms" });
+    await search.getByRole("textbox", { name: "Location", exact: true }).fill("Ahmedabad, India");
+    const expected = [
+      ["LinkedIn", "www.linkedin.com"], ["Google Jobs", "www.google.com"],
+      ["Indeed", "in.indeed.com"], ["Naukri", "www.naukri.com"],
+    ];
+    for (const [name, hostname] of expected) {
+      const shortcut = platforms.getByRole("link", { name: "Search " + name + " (opens in a new tab)" });
+      await expect(shortcut).toHaveAttribute("target", "_blank");
+      await expect(shortcut).toHaveAttribute("rel", "noopener noreferrer");
+      const href = new URL((await shortcut.getAttribute("href"))!);
+      expect(href.hostname).toBe(hostname);
+      expect(decodeURIComponent(href.href.replaceAll("+", " "))).toContain("Salesforce Developer");
+    }
+    await platforms.getByRole("button", { name: "Capture a posting" }).click();
+    const capture = page.getByRole("dialog", { name: "Quick import" });
+    const postingId = fixture.name.replace("JT-E2E-", "").replaceAll("-", "").slice(0, 16);
+    const postingUrl = "https://in.indeed.com/viewjob?jk=" + postingId;
+    await capture.getByRole("textbox", { name: "Job link (optional)" }).fill(postingUrl);
+    await capture.getByRole("textbox", { name: "Job posting text" }).fill("Company: " + fixture.name + "\nJob title: " + fixture.name + "\nLocation: Ahmedabad\nWork mode: Hybrid");
+    await capture.getByRole("button", { name: "Fill application details" }).click();
+    await expect(capture.getByRole("textbox", { name: "Company *", exact: true })).toHaveValue(fixture.name);
+    await expect(capture.getByRole("combobox", { name: "Source", exact: true })).toHaveValue("Indeed");
+    await expect(capture.getByRole("combobox", { name: "Status", exact: true })).toHaveValue("Saved");
+    const before = await accounts[0].db.from("applications").select("id").eq("posting_url", postingUrl);
+    expect(before.error).toBeNull();
+    expect(before.data).toHaveLength(0);
+    await capture.getByRole("button", { name: "Save application" }).click();
+    await expect(capture).toBeHidden();
+    await expect(page.getByText("Application saved. Find it in Applications.")).toBeVisible();
+    const after = await accounts[0].db.from("applications").select("status,source,posting_identity").eq("posting_url", postingUrl).single();
+    expect(after.error).toBeNull();
+    expect(after.data).toEqual({status: "saved", source: "Indeed", posting_identity: "indeed:" + postingId});
     await expect(search.getByRole("searchbox", { name: "Job keyword" })).toHaveValue("Salesforce Developer");
     await page.goto("/dashboard/discover#india-search");
     await expect(page.getByRole("region", { name: "Discovered jobs" })).toBeVisible();

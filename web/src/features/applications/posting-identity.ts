@@ -12,7 +12,7 @@ export function postingIdentity(value: string): string | null {
     const match = /^\/jobs\/view\/(?:[A-Za-z0-9_-]+-)?([0-9]{1,25})\/?$/.exec(path);
     if (match) return "linkedin:" + match[1];
   }
-  if (/^(?:www\.)?indeed\.(?:com|co\.in)$/.test(host) && /^\/viewjob\/?$/.test(path)) {
+  if (/^(?:(?:www\.)?indeed\.(?:com|co\.in)|in\.indeed\.com)$/.test(host) && /^\/viewjob\/?$/.test(path)) {
     const keys = [...query.matchAll(/(?:^\?|&)jk=([^&]*)/g)];
     if (keys.length === 1 && /^[a-f0-9]{16}$/i.test(keys[0][1])) return "indeed:" + keys[0][1].toLowerCase();
   }

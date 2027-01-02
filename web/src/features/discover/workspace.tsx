@@ -5,6 +5,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Bookmark, ExternalLink, RefreshCw, Search, Trash2, BriefcaseBusiness, Bell, Building2, MapPin, SlidersHorizontal, Sparkles } from "lucide-react";
 import { Editor } from "../applications/editor";
+import type { CaptureDraft } from "../applications/quick-capture";
+import { PlatformShortcuts } from "./platform-shortcuts";
 import { ApplyFlow } from "./apply-flow";
 import { AlertCentre } from "./alert-centre";
 import { useAlertClock, useAlertStorage } from "./alert-storage";
@@ -90,7 +92,7 @@ export function DiscoverWorkspace({ owner, records, today, choices, joobleEnable
   const [limit, setLimit] = useState(24);
   const [loading, startRefresh] = useTransition();
   const [saving, startSave] = useTransition();
-  const [selected, setSelected] = useState<Job | null>(null);
+  const [selected, setSelected] = useState<CaptureDraft | null>(null);
   const [applyJob, setApplyJob] = useState<Job | null>(null);
   const [saveError, setSaveError] = useState("");
   const request = useRef("");
@@ -205,9 +207,12 @@ export function DiscoverWorkspace({ owner, records, today, choices, joobleEnable
     if (!active && prefs.bookmarks.length >= maxBookmarks) return setError("Bookmark limit reached. Remove a bookmark first.");
     persist({ ...prefs, bookmarks: active ? prefs.bookmarks.filter(id => id !== job.id) : [...prefs.bookmarks, job.id] });
   }
-  function capture(job: Job) {
+  function beginCapture(draft: CaptureDraft) {
     request.current = crypto.randomUUID();
-    setSaveError(""); setNotice(""); setSelected(job);
+    setSaveError(""); setNotice(""); setSelected(draft);
+  }
+  function capture(job: Job) {
+    beginCapture(captureJob(job));
   }
   function save(fields: ApplicationFields, recruiterId?: string | null, resumeId?: string | null) {
     if (locked.current) return;
@@ -291,6 +296,7 @@ export function DiscoverWorkspace({ owner, records, today, choices, joobleEnable
         </div>
         <p className="text-xs text-muted">India-wide results use Jooble when a keyword is entered. {joobleEnabled ? "Leave location empty for India-wide search." : "India search is not configured."} <a href="#employer-boards" className="text-brand underline">Manage sources</a></p>
       </form>
+      <PlatformShortcuts keyword={keyword} location={location} capture={() => beginCapture({})} />
       <details className="border-t border-line pt-3">
         <summary className="flex items-center gap-2 text-sm font-medium text-brand"><SlidersHorizontal size={16} aria-hidden /> More filters</summary>
       <div className="mt-3 grid gap-3 sm:grid-cols-2">
@@ -367,7 +373,7 @@ export function DiscoverWorkspace({ owner, records, today, choices, joobleEnable
     </section>
     </div></div>
     {applyJob && <ApplyFlow key={applyJob.id} job={applyJob} tracked={trackedJob(applyJob, records)} today={today} close={() => setApplyJob(null)} refresh={() => router.refresh()} />}
-    {selected && <Editor key={selected.id} capture captureDraft={captureJob(selected)} records={records} today={today} demo={false}
+    {selected && <Editor key={selected.url ?? "external-capture"} capture captureDraft={selected} records={records} today={today} demo={false}
       busy={saving} failure={saveError} close={() => { if (!locked.current) setSelected(null); }} save={save} />}
   </div>;
 }

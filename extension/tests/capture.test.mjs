@@ -10,6 +10,9 @@ test("only explicit individual posting links, no tracking or credentials", () =>
   assert.equal(posting.url, "https://job-boards.greenhouse.io/acme/jobs/123");
   assert.equal(normalizePostingLink("https://www.linkedin.com/jobs/view/engineer-123?tracking=1").url, "https://www.linkedin.com/jobs/view/123");
   assert.equal(normalizePostingLink("https://www.indeed.co.in/viewjob?jk=0123456789abcdef&foo=1").url, "https://www.indeed.co.in/viewjob?jk=0123456789abcdef");
+  assert.deepEqual(normalizePostingLink("https://in.indeed.com/viewjob?jk=0123456789ABCDEF&foo=1"), { url: "https://in.indeed.com/viewjob?jk=0123456789abcdef", provider: "Indeed", metadata: false });
+  assert.equal(normalizePostingLink("https://in.indeed.com.evil.test/viewjob?jk=0123456789abcdef"), null);
+  assert.equal(normalizePostingLink("https://in.indeed.com/jobs?q=developer&vjk=0123456789abcdef"), null);
   assert.equal(normalizePostingLink("https://jobs.lever.co/acme/12345678-1234-1234-1234-123456789abc/apply").provider, "Lever");
   assert.equal(normalizePostingLink("https://jobs.ashbyhq.com/acme/12345678-1234-1234-1234-123456789abc").provider, "Ashby");
   assert.equal(normalizePostingLink("https://www.naukri.com/job-listings-engineer-123?foo=1").metadata, false);
