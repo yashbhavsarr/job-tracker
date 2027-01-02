@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { load } from "./load-ts.mjs";
 import { getDocument } from "pdfjs-dist/legacy/build/pdf.mjs";
 const model = load("features/discover/model", { "../applications/posting-identity": load("features/applications/posting-identity") });
-const { extractSkills, skillList, parseProfile, savedProfile, matchJob, rankJobs, experienceOf } = load("features/discover/recommendations", { "./model": model });
+const { extractSkills, skillList, parseProfile, savedProfile, matchJob, rankJobs, experienceOf, requiredYears, recommendationSearch, matchesRole } = load("features/discover/recommendations", { "./model": model });
 const { boundedPdf, readPdfText, pdfLimit } = load("features/discover/pdf-text");
 
 test("recognizes technology aliases and boundaries without substring collisions", () => {
@@ -99,4 +99,54 @@ test("Salesforce career matching ranks relevant titles ahead of one-skill false 
   assert.equal(rankJobs([finance, senior, trainee, base], profile, true, "").length, 2);
   assert.equal(rankJobs([finance, senior, trainee, base], profile, false, "")[0].match.relevant, true);
   assert.equal(matchJob({ ...base, location: "Switzerland", mode: "Remote" }, profile).relevant, false);
+});
+
+test("explicit minimum experience overrides optimistic titles, not optional or unrelated years", () => {
+  for (const [description, expected] of [
+    ["Experience: 0–2 years", 0], ["Minimum 3 years of Salesforce development experience.", 3],
+    ["2+ years of professional experience required", 2], ["Minimum 5 years of experience preferred", null],
+    ["We have been in business for 10 years", null], ["Experience: 2.5 years", null],
+    ["Experience: 5-3 years", null], ["Minimum 3 years of experience. At least 5 years of relevant experience.", 5],
+  ]) assert.equal(requiredYears(description), expected, description);
+  const profile = parseProfile({role:"Salesforce Developer", skills:["Salesforce","Apex","LWC"], location:"India", experience:"Entry"});
+  const job = {id:"junior",role:"Junior SFDC Engineer",description:"Apex and LWC",location:"Bangalore"};
+  assert.equal(matchJob(job,profile).tier,"strong");
+  const incompatible = matchJob({...job,description:"Apex and LWC. Minimum 3 years of experience."},profile);
+  assert.equal(incompatible.relevant,false);
+  assert.equal(incompatible.criteria.find(c=>c.label==="Preferred experience").state,"different");
+  assert.equal(matchJob({...job,role:"Salesforce Developer"},profile).tier,"review");
+  assert.equal(matchJob({...job,description:"Apex only"},profile).tier,"review");
+  assert.equal(matchJob({...job,location:"Switzerland",mode:"Remote"},profile).tier,"other");
+  assert.equal(matchJob({...job,location:""},profile).relevant,false);
+  assert.equal(matchJob({...job,description:"Apex LWC Python Java SQL React"},profile).tier,"review");
+});
+
+test("role and location aliases remain conservative and source-independent", () => {
+  assert.ok(matchesRole("Junior SFDC Engineer","Salesforce Developer"));
+  assert.ok(matchesRole("Front-end Engineer","Frontend Developer"));
+  assert.ok(!matchesRole("Salesforce Admin Intern","Salesforce Developer"));
+  assert.ok(!extractSkills("Cash flows and SQL").includes("Salesforce Flow"));
+  assert.ok(extractSkills("SFDC flows").includes("Salesforce Flow"));
+  assert.ok(model.matchesLocation("Bangalore","Bengaluru, Karnataka, India"));
+  assert.ok(model.matchesLocation("Ahmedabad","Ahmedabad, India"));
+  assert.ok(!model.matchesLocation("Bangalore Germany","India"));
+  assert.ok(!model.matchesLocation("Remote","India"));
+  assert.ok(!model.matchesLocation("constructor","India"));
+  const profile=parseProfile({role:"Salesforce Developer",skills:["Salesforce","Apex","LWC"],location:"India",experience:"Entry"});
+  const jobs=[
+    {id:"jooble",origin:"Jooble",role:"Accounts Assistant",description:"Salesforce",location:"India"},
+    {id:"lever",origin:"Lever",role:"Salesforce Engineer",description:"Apex and LWC",location:"India"},
+    {id:"himalayas",origin:"Himalayas",role:"Junior SFDC Developer",description:"Apex and LWC",location:"India"},
+  ];
+  assert.deepEqual(rankJobs(jobs,profile,false,"").map(row=>row.job.id),["himalayas","lever","jooble"]);
+  assert.deepEqual(rankJobs(jobs,profile,true,"").map(row=>row.job.id),["himalayas","lever"]);
+});
+
+test("one-click search plans share only the saved role and location with Jooble", () => {
+  assert.deepEqual(recommendationSearch(parseProfile({}),true,true),{boards:false,jooble:null});
+  assert.deepEqual(recommendationSearch(parseProfile({skills:["Apex"]}),true,true),{boards:false,jooble:null});
+  assert.deepEqual(recommendationSearch(parseProfile({skills:["Apex","LWC"]}),true,true),{boards:true,jooble:null});
+  assert.deepEqual(recommendationSearch(parseProfile({role:"Salesforce Developer",skills:["Apex","LWC"],location:"Ahmedabad"}),true,true),
+    {boards:true,jooble:{keywords:"Salesforce Developer",location:"Ahmedabad",page:1}});
+  assert.deepEqual(recommendationSearch(parseProfile({role:"Developer"}),false,false),{boards:false,jooble:null});
 });

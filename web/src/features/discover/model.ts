@@ -95,12 +95,29 @@ export function matchesWords(value: string, query: string) {
   return searchTerms(query).every(term => terms.has(term));
 }
 
+const cityRegions: Record<string, string[]> = {
+  ahmedabad: ["gujarat"], surat: ["gujarat"], vadodara: ["gujarat"], rajkot: ["gujarat"],
+  bengaluru: ["karnataka"], mumbai: ["maharashtra"], pune: ["maharashtra"],
+  delhi: [], gurugram: ["haryana"], noida: ["uttar", "pradesh"],
+  chennai: ["tamil", "nadu"], kolkata: ["west", "bengal"], jaipur: ["rajasthan"],
+};
+const indiaTerms = new Set(["india", "remote", "hybrid", "on", "site", "onsite",
+  ...Object.keys(cityRegions), ...Object.values(cityRegions).flat()]);
+const locationAliases = new Map(Object.entries({ ahmadabad: "ahmedabad", bangalore: "bengaluru", bombay: "mumbai", gurgaon: "gurugram", baroda: "vadodara" }));
 export function matchesLocation(value: string, query: string) {
-  const canonical = (text: string) => searchTerms(text).map(term => term === "ahmadabad" ? "ahmedabad" : term);
+  const canonical = (text: string) => searchTerms(text.replace(/\bnew delhi\b/gi, "delhi")).map(term =>
+    locationAliases.get(term) ?? term);
   const terms = new Set(canonical(value));
-  // These are geographic aliases, not an assumption that remote means worldwide.
-  if (terms.has("ahmedabad")) { terms.add("gujarat"); terms.add("india"); }
-  if (terms.has("gujarat")) terms.add("india");
+  // Infer India/state only for recognized Indian city/state-only labels.
+  // Mixed or unknown locations never imply country or remote eligibility.
+  if ([...terms].every(term => indiaTerms.has(term))) {
+    let recognized = terms.has("india");
+    for (const [city, state] of Object.entries(cityRegions)) {
+      if (terms.has(city)) { recognized = true; state.forEach(term => terms.add(term)); }
+      if (state.length && state.every(term => terms.has(term))) recognized = true;
+    }
+    if (recognized) terms.add("india");
+  }
   return canonical(query).every(term => terms.has(term));
 }
 
