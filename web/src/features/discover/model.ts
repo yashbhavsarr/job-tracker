@@ -70,7 +70,7 @@ export function boardPage(board: Board) {
 }
 
 export function supportsAlerts(board: Board) {
-  return board.provider !== "Ashby" && board.provider !== "Himalayas";
+  return board.provider !== "Ashby";
 }
 
 // Local tracking only; database-level provider identity is deferred.

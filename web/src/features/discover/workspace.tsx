@@ -10,7 +10,7 @@ import { PlatformShortcuts } from "./platform-shortcuts";
 import { ApplyFlow } from "./apply-flow";
 import { AlertCentre } from "./alert-centre";
 import { useAlertClock, useAlertStorage } from "./alert-storage";
-import { mergeAlertScan, reviewAlerts, unreadAlerts } from "./alerts";
+import { mergeAlertScan, reviewAlerts, unreadAlerts, type IndexedAlertScan } from "./alerts";
 import { ProfileEditor } from "./profile-editor";
 import { searchJooble } from "@/server/jooble-actions";
 import { joobleMaxPage, jooblePageSize, type JoobleQuery } from "./jooble-model";
@@ -84,6 +84,7 @@ export function DiscoverWorkspace({ owner, records, today, choices, joobleEnable
   const [scope, setScope] = useState("all");
   const [searchedScope, setSearchedScope] = useState("all");
   const [joobleJobs, setJoobleJobs] = useState<Job[]>([]);
+  const [alertJobs, setAlertJobs] = useState<Job[]>([]);
   const [joobleQuery, setJoobleQuery] = useState<JoobleQuery | null>(null);
   const [joobleTotal, setJoobleTotal] = useState(0);
   const [joobleError, setJoobleError] = useState("");
@@ -152,31 +153,39 @@ export function DiscoverWorkspace({ owner, records, today, choices, joobleEnable
     if (!persist({ ...prefs, boards: prefs.boards.filter(board => boardKey(board) !== key) })) return;
     setFeeds(current => current.filter(feed => boardKey(feed.board) !== key));
   }
-  function refresh(useCache = false) {
-    if (refreshLocked.current || loading || !refreshable.length) return;
+  function refresh(useCache = false, checkAllAlerts = false) {
+    const query = checkAllAlerts && alerts.state.preferences.enabled ? profilePlan.jooble : null;
+    if (refreshLocked.current || loading || (checkAllAlerts && searchLocked.current) || (!refreshable.length && !query)) return;
     refreshLocked.current = true;
     setError(""); setNotice("");
     const requested = refreshable;
-    const updateAlerts = (result: Feed[], failed = false) => alerts.update(current => {
-      if (!current.preferences.enabled) return current;
-      // Preferences and selected boards may have changed in another tab
-      // during the request; match against the current browser settings.
-      const catalog = catalogStorage(localStorage.getItem(storageKey) ?? "{}");
-      const active = requested.filter(supportsAlerts).filter(board => catalog.boards.some(item => boardKey(item) === boardKey(board)));
-      const latestProfile = savedProfile(localStorage.getItem(profileKey) ?? "{}");
-      return mergeAlertScan(current, result, active, latestProfile, records, Date.now(), failed);
-    });
     startRefresh(async () => {
       try {
-        const result = await discoverJobs(requested, useCache);
-        if (result.error) { setError(result.error); await updateAlerts([], true); return; }
-        setFeeds(result.feeds);
-        setRefreshedAt(Date.now());
-        setLimit(24);
-        const fresh = result.feeds.filter(feed => !feed.cached);
-        if (fresh.length === result.feeds.length) await updateAlerts(fresh, false);
-      } catch { setError("Could not refresh jobs. Try again later."); await updateAlerts([], true); }
-      finally { refreshLocked.current = false; }
+        const [boardResult, indexedResult] = await Promise.allSettled([
+          requested.length ? discoverJobs(requested, useCache) : Promise.resolve({ feeds: [] } as { feeds: Feed[]; error?: string }),
+          query ? searchJooble(query) : Promise.resolve(null),
+        ]);
+        const result = boardResult.status === "fulfilled" ? boardResult.value : { feeds: [], error: "Could not refresh employer boards. Try again later." };
+        if (result.error) setError(result.error);
+        else if (requested.length) { setFeeds(result.feeds); setRefreshedAt(Date.now()); setLimit(24); }
+        const index = indexedResult.status === "fulfilled" ? indexedResult.value : null;
+        let indexed: IndexedAlertScan | undefined;
+        if (query) {
+          indexed = index?.ok ? { jobs: index.jobs, failed: false, limited: index.total > jooblePageSize } : { jobs: [], failed: true, limited: false };
+          setAlertJobs(indexed.jobs);
+          if (indexed.failed) setError(current => [current, "Jooble: " + (index && !index.ok ? index.error : "Search unavailable. Try again later.")].filter(Boolean).join(" "));
+        }
+        await alerts.update(current => {
+          if (!current.preferences.enabled) return current;
+          const catalog = catalogStorage(localStorage.getItem(storageKey) ?? "{}");
+          const active = requested.filter(supportsAlerts).filter(board => catalog.boards.some(item => boardKey(item) === boardKey(board)));
+          const latestProfile = savedProfile(localStorage.getItem(profileKey) ?? "{}");
+          // A profile edited in another tab must not treat the old Jooble query as current.
+          const latestQuery = recommendationSearch(latestProfile, false, joobleEnabled).jooble;
+          const checkedIndex = query && JSON.stringify(query) !== JSON.stringify(latestQuery) ? { jobs: [], failed: true, limited: false } : indexed;
+          return mergeAlertScan(current, result.feeds, active, latestProfile, records, Date.now(), !!result.error, checkedIndex);
+        });
+      } finally { refreshLocked.current = false; }
     });
   }
   async function loadJooble(query: JoobleQuery, append = false) {
@@ -270,7 +279,7 @@ export function DiscoverWorkspace({ owner, records, today, choices, joobleEnable
     {notice && <p role="status" className="rounded-lg border border-line bg-panel p-3 text-sm">{notice} <Link href="/dashboard/applications" className="text-brand underline">Open applications</Link></p>}
     <div hidden={activeSection !== "job-alerts"}>
       <AlertCentre state={alerts.state} error={alerts.error} update={alerts.update} profile={profile} boards={alertBoards}
-        feeds={feeds} records={records} loading={loading} refresh={() => refresh()} apply={setApplyJob} />
+        feeds={feeds} indexedJobs={alertJobs} joobleAvailable={!!profilePlan.jooble} records={records} loading={loading || searching} refresh={() => refresh(false, true)} apply={setApplyJob} capture={capture} />
     </div>
     <div hidden={activeSection !== "recommendation-profile"}>
       {profileNotice && <p role="status" className="mb-3 rounded-lg border border-line bg-panel p-3 text-sm text-brand">{profileNotice}</p>}
@@ -297,7 +306,7 @@ export function DiscoverWorkspace({ owner, records, today, choices, joobleEnable
           </li>;
         })}
       </ul>}
-      <p className="text-xs text-muted">Board selections and bookmarks stay in this browser for your account. Greenhouse and Lever load up to 100 postings; Himalayas loads the first 20 India-filtered remote jobs. Ashby is link-only: open a posting and use the browser capture extension or copy its link into Applications. New providers do not generate alerts yet.</p>
+      <p className="text-xs text-muted">Board selections and bookmarks stay in this browser for your account. Greenhouse and Lever load up to 100 postings; Himalayas loads the first 20 India-filtered remote jobs. Ashby is link-only: open a posting and use the browser capture extension or copy its link into Applications. Alerts include connected fetchable boards; Check for alerts also searches configured Jooble using your saved role and location.</p>
     </section>
     </div>
     <div id="job-results" hidden={activeSection !== "job-results"} className="scroll-mt-4">

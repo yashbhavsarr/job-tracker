@@ -6,13 +6,13 @@ JobTrack helps job seekers manage applications, interviews and follow-ups in one
 
 ## Workspace
 
-- **Personalized job alerts** — Opt in to a local inbox of new matching postings when refreshing employer boards, with a digest, unread counts, snoozing and deduplication. [Alerts guide](web/docs/job-alerts.md).
+- **Personalized job alerts** — Opt in to a local inbox of new matching postings when checking supported employer feeds and configured Jooble India search, with a digest, unread counts, snoozing and deduplication. [Alerts guide](web/docs/job-alerts.md).
 
 - **Apply & track** — Save or reuse a discovered posting before opening the employer application; confirm actual submission without retyping job details. [Workflow](web/docs/apply-and-track.md).
 
 - **Résumé recommendations** — Review browser-local PDF skill suggestions and rank relevant roles using profile preferences and transparent skill coverage. [How matching works](web/docs/recommendations.md).
 
-- **Discover Jobs** — Follow public Greenhouse and Lever employer boards, refresh and filter openings, bookmark and capture editable applications. [Setup and coverage](web/docs/discover-jobs.md).
+- **Discover Jobs** — Search public Greenhouse, Lever and Himalayas employer boards plus optional Jooble India results; use external platform shortcuts, profile recommendations, bookmarks and editable capture. [Setup and coverage](web/docs/discover-jobs.md).
 
 - **Applications and pipeline** — Search, filter, sort and move cards across seven stages. Quick import from pasted posting text or supported Greenhouse/Lever links, detect duplicate posting IDs and review possible matches, reuse templates, link recruiters and résumé versions, and review status history.
 - **Interviews and tasks** — Schedule rounds, detect conflicts and manage deadlines in a calendar or agenda. Review daily priorities and snooze in-app reminders.

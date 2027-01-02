@@ -6,7 +6,7 @@ const identity = load("features/applications/posting-identity");
 const model = load("features/discover/model", { "../applications/posting-identity": identity });
 const recommendations = load("features/discover/recommendations", { "./model": model });
 const { alertPosting, parseAlerts, emptyAlerts, defaultAlertPreferences, alertMatch, mergeAlertScan, changeAlerts, unreadAlerts, alertLimit, seenLimit, snoozeDay } =
-  load("features/discover/alerts", { "../applications/posting-identity": identity, "./model": model, "./recommendations": recommendations });
+  load("features/discover/alerts", { "../applications/posting-identity": identity, "./model": model, "./recommendations": recommendations, "./jooble-model": load("features/discover/jooble-model") });
 const gh = { provider: "Greenhouse", slug: "acme", name: "Acme" };
 const second = { provider: "Greenhouse", slug: "other", name: "Other" };
 const now = Date.parse("2027-01-01T10:00:00Z");
@@ -135,4 +135,36 @@ test("explicit higher experience rejects alerts despite a junior title and skill
   const posting=job(1,gh,{description:"Apex LWC. Minimum 4 years of Salesforce development experience."});
   assert.equal(alertMatch(posting,profile,enabled.preferences),null);
   assert.equal(scan(enabled,[feed([posting])]).alerts.length,0);
+});
+
+test("Himalayas and Jooble alerts validate canonical links, skip tracked or expired jobs and persist", () => {
+  const board = {provider:"Himalayas",slug:"acme",name:"Acme"};
+  const remote = { ...job(), id:"himalayas:acme:junior-developer", board:model.boardKey(board), origin:"Himalayas",
+    url:"https://himalayas.app/companies/acme/jobs/junior-developer/apply", expiresAt:now+60000 };
+  const indexed = {...job(),id:"jooble:-123",board:"Jooble:India",origin:"Jooble",url:"https://in.jooble.org/jdp/-123?ref=test"};
+  const forged = {...indexed,id:"jooble:456",url:"https://evil.example/jdp/456"};
+  const result = mergeAlertScan(enabled,[feed([remote,{...remote,id:"himalayas:acme:expired",url:"https://himalayas.app/companies/acme/jobs/expired",expiresAt:now}],board,{limited:true})],[board],profile,[],now,false,{jobs:[indexed,forged],failed:false,limited:true});
+  assert.equal(result.alerts.length,2);
+  assert.deepEqual(result.scan,{at:now,checked:2,failed:0,limited:2,added:2,dropped:0});
+  assert.equal(alertPosting(indexed.id).url,"https://in.jooble.org/jdp/-123");
+  assert.equal(alertPosting(remote.id).url,"https://himalayas.app/companies/acme/jobs/junior-developer");
+  assert.equal(alertPosting("himalayas:acme:../bad"),null);
+  assert.equal(parseAlerts(JSON.stringify(result)).alerts.length,2);
+  assert.equal(unreadAlerts(result,now+60001),1);
+  const tracked = mergeAlertScan(result,[],[],profile,[{url:indexed.url}],now+60001,false,{jobs:[],failed:true,limited:false});
+  assert.equal(tracked.alerts.length,1); assert.equal(tracked.alerts[0].review,true);
+  assert.equal(tracked.lastSuccess,now); assert.equal(tracked.scan.failed,1);
+  const onlyIndex=mergeAlertScan(enabled,[],[],profile,[],now,false,{jobs:[indexed],failed:false,limited:false});
+  assert.equal(onlyIndex.alerts.length,1);
+  assert.equal(mergeAlertScan(emptyAlerts,[],[],profile,[],now,false,{jobs:[indexed],failed:false,limited:false}),emptyAlerts);
+});
+
+test("strong-only preference and bounded digest across eight boards and Jooble", () => {
+  const strong={...job(),description:"Apex LWC",role:"Junior Salesforce Developer"};
+  const potential={...strong,mode:undefined};
+  assert.equal(alertMatch(strong,profile,{...enabled.preferences,strongOnly:true}).tier,"strong");
+  assert.equal(alertMatch(potential,profile,{...enabled.preferences,strongOnly:true}),null);
+  const parsed=parseAlerts(JSON.stringify({...enabled,preferences:{...enabled.preferences,strongOnly:true},scan:{at:now,checked:9,failed:0,limited:8,added:100,dropped:700}}));
+  assert.equal(parsed.preferences.strongOnly,true);
+  assert.deepEqual(parsed.scan,{at:now,checked:9,failed:0,limited:8,added:100,dropped:700});
 });
