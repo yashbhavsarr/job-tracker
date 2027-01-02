@@ -54,6 +54,9 @@ begin
   select id into employer from public.companies where name = 'Acme';
   for sample in select * from (values
     ('https://www.indeed.co.in/viewjob?from=search&jk=ABCDEF0123456789', 'indeed:abcdef0123456789'),
+    ('https://in.indeed.com/viewjob?jk=0123456789abcdef', 'indeed:0123456789abcdef'),
+    ('https://in.indeed.com.evil.test/viewjob?jk=0123456789abcdef', null),
+    ('https://in.indeed.com/jobs?vjk=0123456789abcdef', null),
     ('https://job-boards.greenhouse.io/acme/jobs/987?gh_src=x', 'greenhouse:acme:987'),
     ('https://jobs.lever.co/acme/12345678-1234-1234-1234-123456789ABC', 'lever:jobs.lever.co:acme:12345678-1234-1234-1234-123456789abc'),
     ('https://in.jooble.org/jdp/-987?ref=one', 'jooble:-987'),
@@ -77,6 +80,14 @@ begin
     insert into public.applications(company_id, role, saved_on, posting_url)
       values (employer, 'Duplicate Jooble', current_date, 'https://jooble.org/jdp/-987?ref=two');
     raise exception 'Duplicate Jooble accepted';
+  exception when unique_violation then
+    get stacked diagnostics violated_constraint = constraint_name;
+    if violated_constraint <> 'applications_owner_posting_key' then raise; end if;
+  end;
+  begin
+    insert into public.applications(company_id, role, saved_on, posting_url)
+      values (employer, 'Duplicate Indeed India', current_date, 'https://in.indeed.com/viewjob?jk=ABCDEF0123456789&ref=two');
+    raise exception 'Duplicate Indeed India accepted';
   exception when unique_violation then
     get stacked diagnostics violated_constraint = constraint_name;
     if violated_constraint <> 'applications_owner_posting_key' then raise; end if;

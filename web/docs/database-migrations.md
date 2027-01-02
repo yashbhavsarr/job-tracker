@@ -281,3 +281,11 @@ before deploying Phase 22. The migration extends the existing owner-scoped ident
 trigger for explicit Jooble, Himalayas and Ashby job URLs. It does not backfill
 existing records, add tables, change grants, or change generated database types.
 Existing rows retain their identities until a posting URL changes.
+
+
+### Phase 23 — Indeed India posting identity
+
+Apply [20270102100000_indeed_india_identity.sql](../supabase/migrations/20270102100000_indeed_india_identity.sql)
+before deploying Phase 23. The migration recognizes the exact `in.indeed.com/viewjob?jk=…`
+URL format alongside existing Indeed hosts. It preserves the existing owner-scoped
+unique index, trigger, grants and historical identities; no backfill or type changes.

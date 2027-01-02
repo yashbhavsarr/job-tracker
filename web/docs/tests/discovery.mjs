@@ -150,3 +150,34 @@ test("unified search combines indexed and employer results, deduplicates IDs and
   assert.equal(model.filterJobs([], {...filters,hideTracked:true}, [], [{url:indexed.url}], Date.now(), [indexed]).length,0);
   assert.equal(model.filterJobs([], {...filters,query:"other",location:"India"}, [], [], Date.now(), [indexed]).length,1);
 });
+
+test("platform shortcuts reuse only explicitly entered terms on fixed HTTPS destinations", () => {
+  const { platformSearches } = load("features/discover/platform-search");
+  const queries = platformSearches("  Salesforce   Developer ", " Ahmedabad, India ");
+  assert.deepEqual(queries.map(item => item.name), ["LinkedIn", "Google Jobs", "Indeed", "Naukri"]);
+  const [linkedIn, google, indeed, naukri] = queries.map(item => new URL(item.url));
+  assert.equal(linkedIn.origin, "https://www.linkedin.com");
+  assert.equal(linkedIn.pathname, "/jobs/search/");
+  assert.equal(linkedIn.searchParams.get("keywords"), "Salesforce Developer");
+  assert.equal(linkedIn.searchParams.get("location"), "Ahmedabad, India");
+  assert.equal(google.origin, "https://www.google.com");
+  assert.equal(google.searchParams.get("q"), "Salesforce Developer jobs in Ahmedabad, India");
+  assert.equal(google.searchParams.get("ibp"), "htl;jobs");
+  assert.equal(indeed.origin, "https://in.indeed.com");
+  assert.equal(indeed.searchParams.get("q"), "Salesforce Developer");
+  assert.equal(indeed.searchParams.get("l"), "Ahmedabad, India");
+  assert.equal(naukri.origin, "https://www.naukri.com");
+  assert.equal(naukri.pathname, "/salesforce-developer-jobs-in-ahmedabad");
+  assert.equal(naukri.searchParams.get("k"), "Salesforce Developer");
+  assert.equal(naukri.searchParams.get("l"), "Ahmedabad, India");
+  assert.equal(new URL(platformSearches("Apex", "")[2].url).searchParams.get("l"), "India");
+  assert.equal(new URL(platformSearches("Apex", "")[3].url).pathname, "/apex-jobs");
+  for (const query of ["", "  ", "x".repeat(121), "Apex\nLWC"]) assert.deepEqual(platformSearches(query, "India"), []);
+  assert.deepEqual(platformSearches("Apex", "x".repeat(121)), []);
+  const role = "C++ & R/D #東京 https://evil.test";
+  const special = platformSearches(role, "અમદાવાદ, India");
+  assert.deepEqual(special.map(item => new URL(item.url).origin), queries.map(item => new URL(item.url).origin));
+  assert.equal(new URL(special[0].url).searchParams.get("keywords"), role);
+  assert.equal(new URL(special[3].url).searchParams.get("k"), role);
+  assert.equal(new URL(special[3].url).hash, "");
+});

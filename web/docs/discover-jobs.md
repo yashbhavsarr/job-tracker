@@ -31,3 +31,12 @@ Run `node --test docs/tests/jooble.mjs` for mocked provider, validation, quota, 
 - Himalayas jobs support profile ranking, bookmarks and prefilled Saved capture, with local URL tracking. Apply & track and alerts for new sources are deferred. Existing Greenhouse/Lever alerts and tracking remain unchanged. The catalog supports eight boards, loaded in batches of three.
 
 See the [Himalayas API docs](https://himalayas.app/docs/remote-jobs-api) and [terms](https://himalayas.app/terms). No mandatory additional credentials are needed. Live provider availability needs verification.
+
+
+## Search external platforms (Phase 23)
+
+In Job results, enter a job keyword and optional location, or use **Use my preferences** to fill them. **Search other platforms** opens LinkedIn, Google Jobs, Indeed India or Naukri in a new tab using those entered terms (India if location is blank). These are navigation links, not integrated job feeds; the sites control the results and may request sign-in, normalize a query, or change their search URLs. JobTrack does not fetch their results, request API keys, send your full profile or résumé, or generate alerts from their listings.
+
+After finding an individual posting, return to Discover Jobs and select **Capture a posting**. Paste the posting URL and optional labelled text into Quick import; fill and review missing details. Alternatively, use the [free browser extension](../../extension/README.md) on compatible individual job URLs. From Google Jobs, open the original posting before capturing it. Browser capture is link-only for LinkedIn, Indeed and Naukri; review the draft before saving. Capture defaults to Saved and does not imply submission.
+
+Phase 23 adds support for the `in.indeed.com/viewjob?jk=…` hostname in the extension and canonical posting identity. Apply `20270102100000_indeed_india_identity.sql` before deployment. No existing rows are backfilled. Reload the unpacked extension after pulling its updated files.
