@@ -57,7 +57,7 @@ test.describe("Phase 18 Discover release regression", () => {
     await expect(navigation.getByRole("link", { name: "Job results" })).toHaveAttribute("aria-current", "location");
     await expect(page.getByRole("button", { name: "Recommended", exact: true })).toHaveAttribute("aria-pressed", "true");
     await page.getByText("More filters", { exact: true }).click();
-    await expect(page.getByLabel("Experience level (title-based)")).toBeVisible();
+    await expect(page.getByLabel("Experience level (title and explicit minimum)")).toBeVisible();
     await page.getByText("More filters", { exact: true }).click();
     for (const width of [360, 768, 1024, 1440]) {
       await page.setViewportSize({ width, height: 900 });
@@ -65,6 +65,7 @@ test.describe("Phase 18 Discover release regression", () => {
     }
     const search = page.getByRole("region", { name: "Search jobs" });
     await expect(search.getByRole("button", { name: "Search jobs", exact: true })).toBeEnabled();
+    await expect(search.getByRole("button", { name: "Find recommended jobs" })).toBeEnabled();
     await expect(page.getByRole("region", { name: "Search other job platforms" }).getByRole("button", { name: "LinkedIn", exact: true })).toBeDisabled();
     await search.getByRole("button", { name: "Use my preferences" }).click();
     await expect(search.getByRole("searchbox", { name: "Job keyword" })).toHaveValue("Salesforce Developer");

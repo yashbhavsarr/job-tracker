@@ -130,3 +130,9 @@ test("old alerts require fresh evidence and irrelevant single-skill jobs never t
   assert.equal(state.alerts[0].review, false);
   assert.equal(state.scan.added, 0);
 });
+
+test("explicit higher experience rejects alerts despite a junior title and skill coverage", () => {
+  const posting=job(1,gh,{description:"Apex LWC. Minimum 4 years of Salesforce development experience."});
+  assert.equal(alertMatch(posting,profile,enabled.preferences),null);
+  assert.equal(scan(enabled,[feed([posting])]).alerts.length,0);
+});

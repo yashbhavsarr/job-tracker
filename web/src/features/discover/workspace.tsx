@@ -15,7 +15,7 @@ import { ProfileEditor } from "./profile-editor";
 import { searchJooble } from "@/server/jooble-actions";
 import { joobleMaxPage, jooblePageSize, type JoobleQuery } from "./jooble-model";
 import { MatchDetails } from "./match-details";
-import { rankJobs, savedProfile, type Experience, type Profile } from "./recommendations";
+import { rankJobs, recommendationSearch, savedProfile, type Experience, type Profile } from "./recommendations";
 import type { ResumeChoice } from "../resumes/model";
 import { mutateApplication } from "@/server/application-actions";
 import { discoverJobs } from "@/server/job-discovery-actions";
@@ -68,6 +68,7 @@ export function DiscoverWorkspace({ owner, records, today, choices, joobleEnable
   const unread = unreadAlerts(alerts.state, now);
   const hasProfile = !!(profile.skills.length || profile.role);
   const [recommendedOnly, setRecommendedOnly] = useState(true);
+  const [profileSearch, setProfileSearch] = useState(false);
   const [level, setLevel] = useState<Experience>("");
   const [order, setOrder] = useState("match");
   const [name, setName] = useState("");
@@ -102,14 +103,19 @@ export function DiscoverWorkspace({ owner, records, today, choices, joobleEnable
     filters, prefs.bookmarks, records, Math.max(now, refreshedAt), searchedScope === "boards" ? [] : joobleJobs)
     .filter(job => (!job.expiresAt || job.expiresAt > Math.max(now, refreshedAt)) && (!provider || (job.origin ?? job.board.split(":")[0]) === provider)),
     [feeds, prefs, filters, records, refreshedAt, now, joobleJobs, searchedScope, provider]);
-  const jobs = useMemo(() => {
-    const ranked = rankJobs(filtered, profile, recommendedOnly && hasProfile, level);
+  const rankedJobs = useMemo(() => {
+    const ranked = rankJobs(filtered, profile, false, level);
     if (order === "recent" || !hasProfile) {
       const index = new Map(filtered.map((job, idx) => [job.id, idx]));
       ranked.sort((a, b) => (index.get(a.job.id) ?? 0) - (index.get(b.job.id) ?? 0));
     }
     return ranked;
-  }, [filtered, profile, recommendedOnly, hasProfile, level, order]);
+  }, [filtered, profile, hasProfile, level, order]);
+  const jobs = useMemo(() => recommendedOnly && hasProfile ? rankedJobs.filter(row => row.match.relevant) : rankedJobs,
+    [rankedJobs, recommendedOnly, hasProfile]);
+  const recommendedCount = rankedJobs.filter(row => row.match.relevant).length;
+  const strongCount = rankedJobs.filter(row => row.match.tier === "strong").length;
+  const profilePlan = recommendationSearch(profile, refreshable.length > 0, joobleEnabled);
 
   const duplicateIds = useMemo(() => possibleDuplicateIds(filtered), [filtered]);
 
@@ -189,14 +195,27 @@ export function DiscoverWorkspace({ owner, records, today, choices, joobleEnable
     event.preventDefault();
     if (searching || loading || searchLocked.current) return;
     setFilters(current => ({ ...current, query: keyword.trim(), location: location.trim() }));
-    setSearchedScope(scope); setProvider(""); setLimit(24); setRecommendedOnly(false);
+    setSearchedScope(scope); setProvider(""); setLimit(24); setRecommendedOnly(false); setProfileSearch(false);
     setJoobleJobs([]); setJoobleQuery(null); setJoobleTotal(0); setJoobleError("");
     if (scope !== "jooble" && refreshable.length) refresh(!alerts.state.preferences.enabled);
     if (scope !== "boards" && joobleEnabled && keyword.trim()) {
       void loadJooble({ keywords: keyword.trim(), location: location.trim() || "India", page: 1 });
     }
   }
+  function findRecommended() {
+    if (loading || searching || refreshLocked.current || searchLocked.current || (!profilePlan.boards && !profilePlan.jooble)) return;
+    setKeyword(profile.role); setLocation(profile.location);
+    // Do not impose literal keywords on board results: the profile matcher
+    // recognizes aliases and trainee roles across all fetched providers.
+    setFilters({ ...defaultFilters, hideTracked: true }); setLevel(""); setOrder("match");
+    setScope("all"); setSearchedScope("all"); setProvider(""); setLimit(24);
+    setRecommendedOnly(true); setProfileSearch(true);
+    setError(""); setJoobleError(""); setJoobleJobs([]); setJoobleQuery(null); setJoobleTotal(0);
+    if (profilePlan.boards) refresh(!alerts.state.preferences.enabled);
+    if (profilePlan.jooble) void loadJooble(profilePlan.jooble);
+  }
   function resetSearch() {
+    setProfileSearch(false);
     setKeyword(""); setLocation(""); setFilters(defaultFilters); setProvider("");
     setLevel(""); setRecommendedOnly(false); setLimit(24);
     setJoobleJobs([]); setJoobleQuery(null); setJoobleTotal(0); setJoobleError("");
@@ -293,9 +312,11 @@ export function DiscoverWorkspace({ owner, records, today, choices, joobleEnable
         <div className="flex flex-wrap items-end gap-3">
           <label className="text-sm flex-1 min-w-40">Search sources<select className="field" value={scope} onChange={e => setScope(e.target.value)} disabled={loading || searching}><option value="all">All available sources</option><option value="boards">Connected employer boards</option><option value="jooble" disabled={!joobleEnabled}>India-wide search (Jooble)</option></select></label>
           {hasProfile && <button type="button" className="secondary" disabled={loading || searching} onClick={() => { setKeyword(profile.role); setLocation(profile.location); }}>Use my preferences</button>}
+          {hasProfile && <button type="button" className="secondary inline-flex items-center gap-2" disabled={loading || searching || (!profilePlan.boards && !profilePlan.jooble)} onClick={findRecommended}><Sparkles size={16} aria-hidden /> Find recommended jobs</button>}
         </div>
         <p className="text-xs text-muted">India-wide results use Jooble when a keyword is entered. {joobleEnabled ? "Leave location empty for India-wide search." : "India search is not configured."} <a href="#employer-boards" className="text-brand underline">Manage sources</a></p>
       </form>
+      {profileSearch && <p role="status" className="text-xs text-brand">Profile-ranked results · {filters.hideTracked ? "Tracked jobs hidden. " : ""}Employer boards matched locally.{joobleQuery && " Jooble query: " + joobleQuery.keywords + " · " + joobleQuery.location + "."}</p>}
       <PlatformShortcuts keyword={keyword} location={location} capture={() => beginCapture({})} />
       <details className="border-t border-line pt-3">
         <summary className="flex items-center gap-2 text-sm font-medium text-brand"><SlidersHorizontal size={16} aria-hidden /> More filters</summary>
@@ -309,7 +330,7 @@ export function DiscoverWorkspace({ owner, records, today, choices, joobleEnable
       </div>
       <div className="mt-3 grid gap-3 sm:grid-cols-2">
         <label className="text-sm">Result source<select className="field" value={provider} onChange={e => { setProvider(e.target.value); setLimit(24); }}><option value="">All sources</option>{["Greenhouse","Lever","Lever EU","Himalayas","Jooble"].map(source => <option key={source}>{source}</option>)}</select></label>
-        <label className="text-sm">Experience level (title-based)<select className="field" value={level} onChange={e => { setLevel(e.target.value as Experience); setLimit(24); }}><option value="">Any level</option><option value="Entry">Entry / intern / trainee</option><option>Mid</option><option>Senior</option><option>Unknown</option></select></label>
+        <label className="text-sm">Experience level (title and explicit minimum)<select className="field" value={level} onChange={e => { setLevel(e.target.value as Experience); setLimit(24); }}><option value="">Any level</option><option value="Entry">Entry / intern / trainee</option><option>Mid</option><option>Senior</option><option>Unknown</option></select></label>
         <label className="text-sm">Sort jobs<select className="field" value={order} onChange={e => { setOrder(e.target.value); setLimit(24); }}><option value="match">Best profile match</option><option value="recent">Most recent activity</option></select></label>
       </div>
       </details>
@@ -333,14 +354,19 @@ export function DiscoverWorkspace({ owner, records, today, choices, joobleEnable
         <p><strong className="text-ink">{prefs.boards.length}</strong> connected {prefs.boards.length === 1 ? "board" : "boards"}{feeds.length > 0 && <> · {feeds.filter(feed => !feed.error).length} refreshed{feeds.some(feed => feed.error) && <> · {feeds.filter(feed => feed.error).length} unavailable</>}</>}</p>
         <a href="#employer-boards" className="text-brand underline">Manage sources</a>
       </div>
+    {hasProfile && rankedJobs.length > 0 && <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-y border-line py-3 text-sm" aria-label="Recommendation summary">
+      <span><strong>{recommendedCount}</strong> recommended</span>
+      <span className="text-brand"><strong>{strongCount}</strong> strong profile matches</span>
+      <span className="text-muted"><strong>{recommendedCount - strongCount}</strong> need review</span>
+    </div>}
     {joobleError && <p role="alert" className="rounded-lg border border-line bg-panel p-3 text-sm">Jooble: {joobleError}</p>}
     {feeds.filter(feed => feed.error).map(feed => <p key={boardKey(feed.board)} role="status" className="text-sm text-muted">{feed.board.name}: {feed.error}</p>)}
     <section aria-label="Discovered jobs" aria-busy={loading || searching} className="scroll-mt-4 space-y-3">
       <div className="flex flex-wrap items-baseline justify-between gap-2"><h2 aria-live="polite" className="text-lg font-semibold">{jobs.length} matching jobs</h2><p className="text-xs text-muted">{recommendedOnly && hasProfile ? filtered.length + " searched · " : ""}{order === "match" && hasProfile ? "Best profile match" : "Recent activity"}</p></div>
       {!jobs.length && <div className="rounded-xl border border-line bg-panel py-12 px-5 text-center"><BriefcaseBusiness className="mx-auto mb-3 text-muted" size={30} aria-hidden />
-        <p className="font-medium">{loading || searching ? "Searching available sources…" : !feeds.length && !joobleQuery ? "Find your next opportunity" : "No matching jobs"}</p>
+        <p className="font-medium">{loading || searching ? "Searching available sources…" : !feeds.length && !joobleQuery ? "Find your next opportunity" : recommendedOnly && hasProfile ? "No recommended jobs in loaded results" : "No matching jobs"}</p>
         <p className="mt-1 text-sm text-muted">{!feeds.length && !joobleQuery ? "Enter a job keyword and location, then select Search jobs." : "Try broader keywords, another location or clear result filters."}</p>
-        <div className="mt-4 flex flex-wrap justify-center gap-2"><button className="secondary" type="button" disabled={searching || loading} onClick={resetSearch}>Reset search</button><a href="#employer-boards" className="secondary">Manage sources</a></div></div>}
+        <div className="mt-4 flex flex-wrap justify-center gap-2"><button className="secondary" type="button" disabled={searching || loading} onClick={resetSearch}>Reset search</button>{recommendedOnly && hasProfile && rankedJobs.length > 0 && <button type="button" className="primary" onClick={() => { setRecommendedOnly(false); setLimit(24); }}>Show all loaded jobs</button>}<a href="#employer-boards" className="secondary">Manage sources</a></div></div>}
       <div className="grid gap-3">
         {jobs.slice(0, limit).map(({job, match}) => {
           const tracked = trackedJob(job, records);
