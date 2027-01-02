@@ -273,3 +273,11 @@ References — [Supabase CLI setup](https://supabase.com/docs/guides/local-devel
 [Type generation](https://supabase.com/docs/guides/api/rest/generating-types),
 [Migration workflow](https://supabase.com/docs/guides/deployment/database-migrations),
 [PostgreSQL 15 foreign keys](https://www.postgresql.org/docs/15/ddl-constraints.html).
+
+### Phase 22 — Unified discovery identity
+
+Apply [20270101120000_discovery_identity.sql](../supabase/migrations/20270101120000_discovery_identity.sql)
+before deploying Phase 22. The migration extends the existing owner-scoped identity
+trigger for explicit Jooble, Himalayas and Ashby job URLs. It does not backfill
+existing records, add tables, change grants, or change generated database types.
+Existing rows retain their identities until a posting URL changes.

@@ -10,14 +10,15 @@ import { AlertCentre } from "./alert-centre";
 import { useAlertClock, useAlertStorage } from "./alert-storage";
 import { mergeAlertScan, reviewAlerts, unreadAlerts } from "./alerts";
 import { ProfileEditor } from "./profile-editor";
-import { JoobleSearch } from "./jooble-search";
+import { searchJooble } from "@/server/jooble-actions";
+import { joobleMaxPage, jooblePageSize, type JoobleQuery } from "./jooble-model";
 import { MatchDetails } from "./match-details";
 import { rankJobs, savedProfile, type Experience, type Profile } from "./recommendations";
 import type { ResumeChoice } from "../resumes/model";
 import { mutateApplication } from "@/server/application-actions";
 import { discoverJobs } from "@/server/job-discovery-actions";
 import type { ApplicationFields, ApplicationSummary } from "@/types/application";
-import { boardFromLink, boardKey, boardPage, supportsAlerts, captureJob, catalogStorage, filterJobs, maxBoards, maxBookmarks, trackedJob, type Feed, type Job } from "./model";
+import { boardFromLink, boardKey, boardPage, supportsAlerts, captureJob, catalogStorage, filterJobs, maxBoards, maxBookmarks, possibleDuplicateIds, trackedJob, type Feed, type Job } from "./model";
 
 const storageEvent = "jobtrack-discover-preferences";
 function subscribe(callback: () => void) {
@@ -31,7 +32,6 @@ function subscribe(callback: () => void) {
 const empty = () => "{}";
 const sections = [
   { id: "job-results", label: "Job results", icon: BriefcaseBusiness },
-  { id: "india-search", label: "India search", icon: Search },
   { id: "recommendation-profile", label: "Recommendation profile", icon: Sparkles },
   { id: "employer-boards", label: "Employer boards", icon: Building2 },
   { id: "job-alerts", label: "Job alerts", icon: Bell },
@@ -76,6 +76,17 @@ export function DiscoverWorkspace({ owner, records, today, choices, joobleEnable
   const [notice, setNotice] = useState("");
   const [profileNotice, setProfileNotice] = useState("");
   const [filters, setFilters] = useState(defaultFilters);
+  const [keyword, setKeyword] = useState("");
+  const [location, setLocation] = useState("");
+  const [scope, setScope] = useState("all");
+  const [searchedScope, setSearchedScope] = useState("all");
+  const [joobleJobs, setJoobleJobs] = useState<Job[]>([]);
+  const [joobleQuery, setJoobleQuery] = useState<JoobleQuery | null>(null);
+  const [joobleTotal, setJoobleTotal] = useState(0);
+  const [joobleError, setJoobleError] = useState("");
+  const [searching, setSearching] = useState(false);
+  const searchLocked = useRef(false);
+  const [provider, setProvider] = useState("");
   const [limit, setLimit] = useState(24);
   const [loading, startRefresh] = useTransition();
   const [saving, startSave] = useTransition();
@@ -85,8 +96,10 @@ export function DiscoverWorkspace({ owner, records, today, choices, joobleEnable
   const request = useRef("");
   const locked = useRef(false);
   const refreshLocked = useRef(false);
-  const filtered = useMemo(() => filterJobs(feeds.filter(feed => prefs.boards.some(board => boardKey(board) === boardKey(feed.board))),
-    filters, prefs.bookmarks, records, refreshedAt).filter(job => !job.expiresAt || job.expiresAt > Math.max(now, refreshedAt)), [feeds, prefs, filters, records, refreshedAt, now]);
+  const filtered = useMemo(() => filterJobs(searchedScope === "jooble" ? [] : feeds.filter(feed => prefs.boards.some(board => boardKey(board) === boardKey(feed.board))),
+    filters, prefs.bookmarks, records, Math.max(now, refreshedAt), searchedScope === "boards" ? [] : joobleJobs)
+    .filter(job => (!job.expiresAt || job.expiresAt > Math.max(now, refreshedAt)) && (!provider || (job.origin ?? job.board.split(":")[0]) === provider)),
+    [feeds, prefs, filters, records, refreshedAt, now, joobleJobs, searchedScope, provider]);
   const jobs = useMemo(() => {
     const ranked = rankJobs(filtered, profile, recommendedOnly && hasProfile, level);
     if (order === "recent" || !hasProfile) {
@@ -95,6 +108,8 @@ export function DiscoverWorkspace({ owner, records, today, choices, joobleEnable
     }
     return ranked;
   }, [filtered, profile, recommendedOnly, hasProfile, level, order]);
+
+  const duplicateIds = useMemo(() => possibleDuplicateIds(filtered), [filtered]);
 
   function saveProfile(next?: Profile) {
     try {
@@ -129,7 +144,7 @@ export function DiscoverWorkspace({ owner, records, today, choices, joobleEnable
     if (!persist({ ...prefs, boards: prefs.boards.filter(board => boardKey(board) !== key) })) return;
     setFeeds(current => current.filter(feed => boardKey(feed.board) !== key));
   }
-  function refresh() {
+  function refresh(useCache = false) {
     if (refreshLocked.current || loading || !refreshable.length) return;
     refreshLocked.current = true;
     setError(""); setNotice("");
@@ -145,15 +160,45 @@ export function DiscoverWorkspace({ owner, records, today, choices, joobleEnable
     });
     startRefresh(async () => {
       try {
-        const result = await discoverJobs(requested);
+        const result = await discoverJobs(requested, useCache);
         if (result.error) { setError(result.error); await updateAlerts([], true); return; }
         setFeeds(result.feeds);
         setRefreshedAt(Date.now());
         setLimit(24);
-        await updateAlerts(result.feeds);
+        const fresh = result.feeds.filter(feed => !feed.cached);
+        if (fresh.length === result.feeds.length) await updateAlerts(fresh, false);
       } catch { setError("Could not refresh jobs. Try again later."); await updateAlerts([], true); }
       finally { refreshLocked.current = false; }
     });
+  }
+  async function loadJooble(query: JoobleQuery, append = false) {
+    if (searchLocked.current) return;
+    searchLocked.current = true; setSearching(true); setJoobleError("");
+    if (!append) { setJoobleJobs([]); setJoobleTotal(0); setJoobleQuery(null); }
+    try {
+      const result = await searchJooble(query);
+      if (!result.ok) { setJoobleError(result.error); return; }
+      setJoobleJobs(current => append ? [...current, ...result.jobs] : result.jobs);
+      setJoobleQuery(query); setJoobleTotal(result.total);
+    } catch { setJoobleError("India search could not be completed. Try again."); }
+    finally { searchLocked.current = false; setSearching(false); }
+  }
+  function submitSearch(event: FormEvent) {
+    event.preventDefault();
+    if (searching || loading || searchLocked.current) return;
+    setFilters(current => ({ ...current, query: keyword.trim(), location: location.trim() }));
+    setSearchedScope(scope); setProvider(""); setLimit(24); setRecommendedOnly(false);
+    setJoobleJobs([]); setJoobleQuery(null); setJoobleTotal(0); setJoobleError("");
+    if (scope !== "jooble" && refreshable.length) refresh(!alerts.state.preferences.enabled);
+    if (scope !== "boards" && joobleEnabled && keyword.trim()) {
+      void loadJooble({ keywords: keyword.trim(), location: location.trim() || "India", page: 1 });
+    }
+  }
+  function resetSearch() {
+    setKeyword(""); setLocation(""); setFilters(defaultFilters); setProvider("");
+    setLevel(""); setRecommendedOnly(false); setLimit(24);
+    setJoobleJobs([]); setJoobleQuery(null); setJoobleTotal(0); setJoobleError("");
+    setScope("all"); setSearchedScope("all");
   }
   function bookmark(job: Job) {
     const active = prefs.bookmarks.includes(job.id);
@@ -184,9 +229,9 @@ export function DiscoverWorkspace({ owner, records, today, choices, joobleEnable
     <header className="flex flex-wrap items-center justify-between gap-4">
       <div><h1 className="text-2xl sm:text-3xl font-semibold tracking-tight">Discover Jobs</h1>
         <p className="mt-1 text-sm text-muted">Find relevant openings from employer boards and India-wide search.</p></div>
-      <button className="primary inline-flex items-center gap-2" type="button" onClick={refresh} disabled={loading || !refreshable.length}>
+      {activeSection !== "job-results" && <button className="primary inline-flex items-center gap-2" type="button" onClick={() => refresh()} disabled={loading || !refreshable.length}>
         <RefreshCw size={16} aria-hidden className={loading ? "animate-spin" : ""} />{loading ? "Refreshing…" : "Refresh jobs"}
-      </button>
+      </button>}
     </header>
     <nav aria-label="Discover sections" className="grid grid-cols-2 sm:flex sm:flex-wrap gap-1 rounded-xl border border-line bg-panel p-1.5">
       {sections.map(({id, label, icon: Icon}) => <a key={id} href={"#" + id}
@@ -199,12 +244,9 @@ export function DiscoverWorkspace({ owner, records, today, choices, joobleEnable
     </nav>
     {error && <p role="alert" className="rounded-lg border border-line bg-panel p-3 text-sm">{error}</p>}
     {notice && <p role="status" className="rounded-lg border border-line bg-panel p-3 text-sm">{notice} <Link href="/dashboard/applications" className="text-brand underline">Open applications</Link></p>}
-    <div hidden={activeSection !== "india-search"}>
-      <JoobleSearch enabled={joobleEnabled} profile={profile} records={records} capture={capture} />
-    </div>
     <div hidden={activeSection !== "job-alerts"}>
       <AlertCentre state={alerts.state} error={alerts.error} update={alerts.update} profile={profile} boards={alertBoards}
-        feeds={feeds} records={records} loading={loading} refresh={refresh} apply={setApplyJob} />
+        feeds={feeds} records={records} loading={loading} refresh={() => refresh()} apply={setApplyJob} />
     </div>
     <div hidden={activeSection !== "recommendation-profile"}>
       {profileNotice && <p role="status" className="mb-3 rounded-lg border border-line bg-panel p-3 text-sm text-brand">{profileNotice}</p>}
@@ -225,7 +267,7 @@ export function DiscoverWorkspace({ owner, records, today, choices, joobleEnable
           return <li className="flex flex-wrap items-center gap-2 py-3 text-sm" key={boardKey(board)}>
             <div className="min-w-0 flex-1"><p className="font-medium wrap-anywhere">{board.name} <span className="font-normal text-muted">· {board.provider}</span></p>
               <p className="text-muted wrap-anywhere">{board.slug} · {board.provider === "Ashby" ? "Link only · open and capture a posting" : feed?.error ?? (feed ? feed.jobs.length + " loaded" + (feed.limited ? " (first page / limited feed)" : "") : "Not refreshed yet")}</p>
-              {feed?.fetchedAt && <p className="text-xs text-muted">Retrieved {new Date(feed.fetchedAt).toLocaleString()}</p>}</div>
+              {feed?.fetchedAt && <p className="text-xs text-muted">{feed.cached ? "Cached · retrieved " : "Retrieved "}{new Date(feed.fetchedAt).toLocaleString()}</p>}</div>
             {boardPage(board) && <a className="secondary shrink-0" href={boardPage(board)!} target="_blank" rel="noopener noreferrer">Open board <ExternalLink size={14} className="inline" aria-hidden /></a>}
             <button className="secondary p-2" type="button" disabled={loading} aria-label={"Remove board " + board.name} onClick={() => removeBoard(boardKey(board))}><Trash2 size={16} aria-hidden /></button>
           </li>;
@@ -234,8 +276,43 @@ export function DiscoverWorkspace({ owner, records, today, choices, joobleEnable
       <p className="text-xs text-muted">Board selections and bookmarks stay in this browser for your account. Greenhouse and Lever load up to 100 postings; Himalayas loads the first 20 India-filtered remote jobs. Ashby is link-only: open a posting and use the browser capture extension or copy its link into Applications. New providers do not generate alerts yet.</p>
     </section>
     </div>
-    <div hidden={activeSection !== "job-results"}>
+    <div id="job-results" hidden={activeSection !== "job-results"} className="scroll-mt-4">
     <div className="space-y-4">
+    <section aria-label="Search jobs" className="rounded-xl border border-line bg-panel p-4 sm:p-5 space-y-4">
+      <form onSubmit={submitSearch} className="space-y-3">
+        <div className="grid gap-3 md:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_auto] md:items-end">
+          <label className="min-w-0 text-sm">Job keyword<div className="relative"><Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted" aria-hidden /><input className="field pl-9" type="search" value={keyword} onChange={e => setKeyword(e.target.value)} placeholder="Salesforce Developer" maxLength={120} disabled={loading || searching} /></div></label>
+          <label className="min-w-0 text-sm">Location<input className="field" value={location} onChange={e => setLocation(e.target.value)} placeholder="Ahmedabad, India" maxLength={120} disabled={loading || searching} /></label>
+          <button type="submit" className="primary inline-flex items-center justify-center gap-2" disabled={loading || searching || (scope === "jooble" ? !joobleEnabled || !keyword.trim() : !refreshable.length && (!joobleEnabled || !keyword.trim() || scope === "boards"))}><Search size={16} aria-hidden />{loading || searching ? "Searching…" : "Search jobs"}</button>
+        </div>
+        <div className="flex flex-wrap items-end gap-3">
+          <label className="text-sm flex-1 min-w-40">Search sources<select className="field" value={scope} onChange={e => setScope(e.target.value)} disabled={loading || searching}><option value="all">All available sources</option><option value="boards">Connected employer boards</option><option value="jooble" disabled={!joobleEnabled}>India-wide search (Jooble)</option></select></label>
+          {hasProfile && <button type="button" className="secondary" disabled={loading || searching} onClick={() => { setKeyword(profile.role); setLocation(profile.location); }}>Use my preferences</button>}
+        </div>
+        <p className="text-xs text-muted">India-wide results use Jooble when a keyword is entered. {joobleEnabled ? "Leave location empty for India-wide search." : "India search is not configured."} <a href="#employer-boards" className="text-brand underline">Manage sources</a></p>
+      </form>
+      <details className="border-t border-line pt-3">
+        <summary className="flex items-center gap-2 text-sm font-medium text-brand"><SlidersHorizontal size={16} aria-hidden /> More filters</summary>
+      <div className="mt-3 grid gap-3 sm:grid-cols-2">
+        <label className="text-sm">Work mode<select className="field" value={filters.mode} onChange={e => filter("mode",e.target.value)}><option value="">All modes</option><option>Remote</option><option>Hybrid</option><option>On-site</option><option>Unknown</option></select></label>
+        <label className="text-sm">Posting activity<select className="field" value={filters.days} onChange={e => filter("days",e.target.value)}><option value="">Any date</option><option value="7">Past 7 days</option><option value="30">Past 30 days</option></select></label>
+      </div>
+      <div className="mt-3 flex flex-wrap items-center gap-4 text-sm">
+        <label className="flex items-center gap-2"><input type="checkbox" checked={filters.bookmarked} onChange={e => filter("bookmarked",e.target.checked)} /> Bookmarked only</label>
+        <label className="flex items-center gap-2"><input type="checkbox" checked={filters.hideTracked} onChange={e => filter("hideTracked",e.target.checked)} /> Hide tracked jobs</label>
+      </div>
+      <div className="mt-3 grid gap-3 sm:grid-cols-2">
+        <label className="text-sm">Result source<select className="field" value={provider} onChange={e => { setProvider(e.target.value); setLimit(24); }}><option value="">All sources</option>{["Greenhouse","Lever","Lever EU","Himalayas","Jooble"].map(source => <option key={source}>{source}</option>)}</select></label>
+        <label className="text-sm">Experience level (title-based)<select className="field" value={level} onChange={e => { setLevel(e.target.value as Experience); setLimit(24); }}><option value="">Any level</option><option value="Entry">Entry / intern / trainee</option><option>Mid</option><option>Senior</option><option>Unknown</option></select></label>
+        <label className="text-sm">Sort jobs<select className="field" value={order} onChange={e => { setOrder(e.target.value); setLimit(24); }}><option value="match">Best profile match</option><option value="recent">Most recent activity</option></select></label>
+      </div>
+      </details>
+      <div className="flex flex-wrap items-center gap-2 border-t border-line pt-3">
+        <button type="button" className={!(recommendedOnly && hasProfile) ? "primary" : "secondary"} aria-pressed={!(recommendedOnly && hasProfile)} onClick={() => { setRecommendedOnly(false); setLimit(24); }}>All jobs</button>
+        <button type="button" className={recommendedOnly && hasProfile ? "primary" : "secondary"} disabled={!hasProfile} aria-pressed={recommendedOnly && hasProfile} onClick={() => { setRecommendedOnly(true); setLimit(24); }}>Recommended</button>
+        <button className="ml-auto text-brand underline text-sm" type="button" onClick={() => { setFilters(current => ({...defaultFilters, query: current.query, location: current.location})); setProvider(""); setRecommendedOnly(false); setLevel(""); setLimit(24); }}>Clear filters</button>
+      </div>
+    </section>
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-panel px-4 py-3">
         <div className="flex items-center gap-3 min-w-0">
           <div className="metric-icon rounded-lg p-2.5 shrink-0"><Sparkles size={20} aria-hidden /></div>
@@ -250,43 +327,14 @@ export function DiscoverWorkspace({ owner, records, today, choices, joobleEnable
         <p><strong className="text-ink">{prefs.boards.length}</strong> connected {prefs.boards.length === 1 ? "board" : "boards"}{feeds.length > 0 && <> · {feeds.filter(feed => !feed.error).length} refreshed{feeds.some(feed => feed.error) && <> · {feeds.filter(feed => feed.error).length} unavailable</>}</>}</p>
         <a href="#employer-boards" className="text-brand underline">Manage sources</a>
       </div>
-    <section aria-label="Search jobs" className="rounded-xl border border-line bg-panel p-4 sm:p-5 space-y-4">
-      <div className="grid gap-3 sm:grid-cols-2">
-        <label className="text-sm">Search jobs<div className="relative"><Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted" aria-hidden /><input className="field pl-9" type="search" value={filters.query} onChange={e => filter("query",e.target.value)} placeholder="Salesforce, Apex, developer" maxLength={120} /></div></label>
-        <label className="text-sm">Location<input className="field" value={filters.location} onChange={e => filter("location",e.target.value)} placeholder="Ahmedabad, India" maxLength={120} /></label>
-      </div>
-      <details className="border-t border-line pt-3">
-        <summary className="flex items-center gap-2 text-sm font-medium text-brand"><SlidersHorizontal size={16} aria-hidden /> More filters</summary>
-      <div className="mt-3 grid gap-3 sm:grid-cols-2">
-        <label className="text-sm">Work mode<select className="field" value={filters.mode} onChange={e => filter("mode",e.target.value)}><option value="">All modes</option><option>Remote</option><option>Hybrid</option><option>On-site</option><option>Unknown</option></select></label>
-        <label className="text-sm">Posting activity<select className="field" value={filters.days} onChange={e => filter("days",e.target.value)}><option value="">Any date</option><option value="7">Past 7 days</option><option value="30">Past 30 days</option></select></label>
-      </div>
-      <div className="mt-3 flex flex-wrap items-center gap-4 text-sm">
-        <label className="flex items-center gap-2"><input type="checkbox" checked={filters.bookmarked} onChange={e => filter("bookmarked",e.target.checked)} /> Bookmarked only</label>
-        <label className="flex items-center gap-2"><input type="checkbox" checked={filters.hideTracked} onChange={e => filter("hideTracked",e.target.checked)} /> Hide tracked jobs</label>
-      </div>
-      <div className="mt-3 grid gap-3 sm:grid-cols-2">
-        <label className="text-sm">Experience level (title-based)<select className="field" value={level} onChange={e => { setLevel(e.target.value as Experience); setLimit(24); }}><option value="">Any level</option><option value="Entry">Entry / intern / trainee</option><option>Mid</option><option>Senior</option><option>Unknown</option></select></label>
-        <label className="text-sm">Sort jobs<select className="field" value={order} onChange={e => { setOrder(e.target.value); setLimit(24); }}><option value="match">Best profile match</option><option value="recent">Most recent activity</option></select></label>
-      </div>
-      </details>
-      <div className="flex flex-wrap items-center gap-2 border-t border-line pt-3">
-        <button type="button" className={!(recommendedOnly && hasProfile) ? "primary" : "secondary"} aria-pressed={!(recommendedOnly && hasProfile)} onClick={() => { setRecommendedOnly(false); setLimit(24); }}>All jobs</button>
-        <button type="button" className={recommendedOnly && hasProfile ? "primary" : "secondary"} disabled={!hasProfile} aria-pressed={recommendedOnly && hasProfile} onClick={() => { setRecommendedOnly(true); setLimit(24); }}>Recommended</button>
-        <button className="ml-auto text-brand underline text-sm" type="button" onClick={() => { setFilters(defaultFilters); setRecommendedOnly(false); setLevel(""); setLimit(24); }}>Clear filters</button>
-        {hasProfile && <button type="button" className="text-brand underline text-sm" onClick={() => { setFilters({...defaultFilters, location: profile.location, mode: profile.mode}); setLevel(""); setRecommendedOnly(true); setLimit(24); }}>Use my preferences</button>}
-      </div>
-    </section>
-    <section id="job-results" aria-label="Discovered jobs" aria-busy={loading} className="scroll-mt-4 space-y-3">
+    {joobleError && <p role="alert" className="rounded-lg border border-line bg-panel p-3 text-sm">Jooble: {joobleError}</p>}
+    {feeds.filter(feed => feed.error).map(feed => <p key={boardKey(feed.board)} role="status" className="text-sm text-muted">{feed.board.name}: {feed.error}</p>)}
+    <section aria-label="Discovered jobs" aria-busy={loading || searching} className="scroll-mt-4 space-y-3">
       <div className="flex flex-wrap items-baseline justify-between gap-2"><h2 aria-live="polite" className="text-lg font-semibold">{jobs.length} matching jobs</h2><p className="text-xs text-muted">{recommendedOnly && hasProfile ? filtered.length + " searched · " : ""}{order === "match" && hasProfile ? "Best profile match" : "Recent activity"}</p></div>
       {!jobs.length && <div className="rounded-xl border border-line bg-panel py-12 px-5 text-center"><BriefcaseBusiness className="mx-auto mb-3 text-muted" size={30} aria-hidden />
-        <p className="font-medium">{loading ? "Retrieving public job feeds…" : !refreshable.length ? "Connect a refreshable employer to discover jobs" : !feeds.length ? "Refresh your boards to load open positions" : "No matching jobs"}</p>
-        <p className="mt-1 text-sm text-muted">{feeds.length ? "Try fewer search terms or connect employers that hire for your preferred role." : "JobTrack fetches openings only when you refresh your connected boards."}</p>
-        <div className="mt-4 flex flex-wrap justify-center gap-2">
-          {!refreshable.length ? <a href="#employer-boards" className="primary">Connect a board</a> : !feeds.length ? <button type="button" className="primary" disabled={loading} onClick={refresh}>Load jobs</button> : <button className="secondary" type="button" onClick={() => { setFilters(defaultFilters); setRecommendedOnly(false); setLevel(""); setLimit(24); }}>Reset search</button>}
-          {feeds.length > 0 && <a href="#employer-boards" className="secondary">Review sources</a>}
-          <a href="#india-search" className="secondary">Search across India</a>
-        </div></div>}
+        <p className="font-medium">{loading || searching ? "Searching available sources…" : !feeds.length && !joobleQuery ? "Find your next opportunity" : "No matching jobs"}</p>
+        <p className="mt-1 text-sm text-muted">{!feeds.length && !joobleQuery ? "Enter a job keyword and location, then select Search jobs." : "Try broader keywords, another location or clear result filters."}</p>
+        <div className="mt-4 flex flex-wrap justify-center gap-2"><button className="secondary" type="button" disabled={searching || loading} onClick={resetSearch}>Reset search</button><a href="#employer-boards" className="secondary">Manage sources</a></div></div>}
       <div className="grid gap-3">
         {jobs.slice(0, limit).map(({job, match}) => {
           const tracked = trackedJob(job, records);
@@ -296,12 +344,13 @@ export function DiscoverWorkspace({ owner, records, today, choices, joobleEnable
               <div className="flex min-w-0 items-start gap-3">
                 <div aria-hidden className="metric-icon flex size-11 shrink-0 items-center justify-center rounded-lg"><Building2 size={22} /></div>
                 <div className="min-w-0"><h3 className="text-lg font-semibold wrap-anywhere">{job.role}</h3>
-                <p className="text-sm text-muted wrap-anywhere">{job.company}{job.origin === "Himalayas" && <> · <a href={job.url} target="_blank" rel="noopener noreferrer" className="text-brand underline">Himalayas</a></>}</p></div>
+                <p className="text-sm text-muted wrap-anywhere">{job.company} · {job.origin ?? job.board.split(":")[0]}</p></div>
               </div>
               <button className="secondary p-2 shrink-0" type="button" aria-label={(marked ? "Remove bookmark " : "Bookmark ") + job.role} aria-pressed={marked} onClick={() => bookmark(job)}><Bookmark size={17} fill={marked ? "currentColor" : "none"} aria-hidden /></button>
             </div>
             <div className="flex flex-wrap gap-2 text-xs text-muted"><span className="inline-flex items-center gap-1 rounded-lg bg-paper px-2 py-1 wrap-anywhere"><MapPin size={14} aria-hidden className="shrink-0" />{job.location || "Location not supplied"}</span><span className="rounded-lg bg-paper px-2 py-1">{job.mode ?? "Work mode unknown"}</span>
               {job.date && <span className="rounded-lg bg-paper px-2 py-1">{job.dateKind} {job.date.slice(0,10)}</span>}</div>
+            {duplicateIds.has(job.id) && <p className="text-xs text-muted">Possible duplicate across sources · compare the original postings.</p>}
             {job.description && <p className="line-clamp-3 text-sm text-muted wrap-anywhere">{job.description}</p>}
             {hasProfile && <MatchDetails match={match} />}
             <div className="mt-auto flex flex-wrap gap-2 items-center">
@@ -313,6 +362,7 @@ export function DiscoverWorkspace({ owner, records, today, choices, joobleEnable
           </article>;
         })}
       </div>
+      {joobleQuery && <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-line bg-panel p-3 text-sm"><span className="text-muted">Jooble · page {joobleQuery.page} · provider reports {joobleTotal.toLocaleString("en-IN")} listings</span><button type="button" className="secondary" disabled={searching || loading || joobleQuery.page >= joobleMaxPage || joobleQuery.page * jooblePageSize >= joobleTotal} onClick={() => void loadJooble({ ...joobleQuery, page: joobleQuery.page + 1 }, true)}>Load more India jobs</button></div>}
       {jobs.length > limit && <button type="button" className="secondary" onClick={() => setLimit(current => current + 24)}>Show more jobs</button>}
     </section>
     </div></div>

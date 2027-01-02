@@ -37,3 +37,12 @@ test("generic URL matches require review, not a unique identity", () => {
   assert.equal(result[0].reason, "Same posting link");
   assert.equal(result[0].blocked, false);
 });
+
+test("new discovery providers use explicit listing identifiers", () => {
+  assert.equal(postingIdentity("https://in.jooble.org/jdp/-123?x=1"),"jooble:-123");
+  assert.equal(postingIdentity("https://jooble.org/jdp/-123"),"jooble:-123");
+  assert.equal(postingIdentity("http://jooble.org/jdp/-123"),null);
+  assert.equal(postingIdentity("https://himalayas.app/companies/acme/jobs/developer/apply"),"himalayas:acme:developer");
+  assert.equal(postingIdentity("https://jobs.ashbyhq.com/acme/12345678-1234-1234-1234-123456789ABC/application"),"ashby:acme:12345678-1234-1234-1234-123456789abc");
+  assert.equal(postingIdentity("https://jobs.ashbyhq.com/acme"),null);
+});

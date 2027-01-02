@@ -21,7 +21,7 @@ test("only known HTTPS employer board URLs and strictly bounded catalogs", () =>
     "https://boards.greenhouse.io/%2e%2e","https://boards.greenhouse.io/acme\\@evil.com"]) assert.equal(boardFromLink(url,"Acme"),null);
   assert.equal(parseCatalog([gh,gh]),null);
   assert.equal(parseCatalog([{...gh,slug:"../admin"}]),null);
-  assert.equal(parseCatalog([gh,lever,{...gh,slug:"third"},{...gh,slug:"fourth"}]),null);
+  assert.equal(parseCatalog(Array.from({length:9},(_,i)=>({...gh,slug:"board"+i}))),null);
   assert.deepEqual(catalogStorage('{"boards":[],"bookmarks":["one","one",42]}'),{boards:[],bookmarks:["one"]});
   assert.deepEqual(catalogStorage("bad"),{boards:[],bookmarks:[]});
 });
@@ -138,4 +138,15 @@ test("additional providers: Ashby is link-only, Himalayas targets a fixed India-
   assert.equal(filterJobs([feed],filters,[],[{url:guid}],Date.now()).length,0);
   const cached = await retrieveBoard({...remote,name:"Different account label"}, async () => assert.fail("use cached public data"));
   assert.equal(cached.board.name,"Different account label"); assert.equal(calls,1);
+});
+
+test("unified search combines indexed and employer results, deduplicates IDs and flags cross-source similarities", () => {
+  const filters = { query:"Salesforce", location:"Ahmedabad", mode:"", days:"", bookmarked:false, hideTracked:false };
+  const original = {id:"greenhouse:acme:1",board:"Greenhouse:acme",company:"Acme",role:"Salesforce Developer",location:"Ahmedabad",url:"https://job-boards.greenhouse.io/acme/jobs/1",description:""};
+  const indexed = {...original,id:"jooble:99",board:"Jooble:India",origin:"Jooble",url:"https://in.jooble.org/jdp/99"};
+  const jobs = model.filterJobs([{jobs:[original,original]}], filters, [], [], Date.now(), [indexed,indexed]);
+  assert.equal(jobs.length,2);
+  assert.deepEqual([...model.possibleDuplicateIds(jobs)].sort(),[original.id,indexed.id].sort());
+  assert.equal(model.filterJobs([], {...filters,hideTracked:true}, [], [{url:indexed.url}], Date.now(), [indexed]).length,0);
+  assert.equal(model.filterJobs([], {...filters,query:"other",location:"India"}, [], [], Date.now(), [indexed]).length,1);
 });
