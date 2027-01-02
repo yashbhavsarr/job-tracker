@@ -266,12 +266,14 @@ export function DiscoverWorkspace({ owner, records, today, choices, joobleEnable
         <RefreshCw size={16} aria-hidden className={loading ? "animate-spin" : ""} />{loading ? "Refreshing…" : "Refresh jobs"}
       </button>}
     </header>
-    <nav aria-label="Discover sections" className="grid grid-cols-2 sm:flex sm:flex-wrap gap-1 rounded-xl border border-line bg-panel p-1.5">
+    <nav aria-label="Discover sections" className="discover-nav grid grid-cols-4 sm:flex sm:flex-wrap gap-1 rounded-xl border border-line bg-panel p-1.5">
       {sections.map(({id, label, icon: Icon}) => <a key={id} href={"#" + id}
-        aria-current={activeSection === id ? "location" : undefined}
+        aria-label={label} aria-current={activeSection === id ? "location" : undefined}
         className={"flex min-w-0 items-center justify-center gap-2 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors " +
           (activeSection === id ? "bg-brand text-panel" : "text-muted hover:bg-paper hover:text-ink")}>
-        <Icon size={16} className="shrink-0" aria-hidden /><span>{label}</span>
+        <Icon size={16} className="shrink-0" aria-hidden />
+        <span className="hidden sm:inline">{label}</span>
+        <span className="sm:hidden">{{ "job-results": "Results", "recommendation-profile": "Profile", "employer-boards": "Boards", "job-alerts": "Alerts" }[id]}</span>
         {id === "job-alerts" && unread > 0 && <span aria-hidden className="rounded-full bg-lime px-1.5 text-xs font-semibold text-[#173b31]">{unread}</span>}
       </a>)}
     </nav>

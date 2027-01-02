@@ -18,7 +18,8 @@ JobTrack helps job seekers manage applications, interviews and follow-ups in one
 - **Interviews and tasks** — Schedule rounds, detect conflicts and manage deadlines in a calendar or agenda. Review daily priorities and snooze in-app reminders.
 - **Analytics** — Track weekly goals, response rates, conversion and time in each stage. Compare sources and current résumé links using recorded milestones.
 - **Productivity** — Search with Ctrl or Cmd + K, export CSV or JSON, and switch between light and dark themes.
-- **Salary expectations** — Enter INR amounts such as ₹6,00,000. Legacy USD ranges stay labeled until explicitly replaced.
+- **Mobile workspace** — Use the bottom navigation, jump between pipeline stages and save drafts from the mobile editor. Templates have their own action on Applications. Historical salary data remains available in exports.
+- **[Smart capture](web/docs/phase-26.md)** — Paste the job header in Quick import or the extension to suggest company, role, location and work mode locally. Review suggestions before saving.
 
 ## Screenshots
 

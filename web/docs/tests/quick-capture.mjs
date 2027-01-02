@@ -38,3 +38,29 @@ test("rejects unsafe URLs and preserves user-supplied job IDs", () => {
   assert.equal(postingUrl("https://example.com/job?id=123"), "https://example.com/job?id=123");
   assert.equal(parseJobCapture("Role: Engineer", "https://jobs.lever.co/acme/123").source, "Company website");
 });
+
+test("reads a copied job header without interpreting unrelated description text", () => {
+  const draft = parseJobCapture("Example Technologies Pvt Ltd\nSalesforce Developer\nAhmedabad, Gujarat, India · 2 months ago · 100 applicants\nPromoted by hirer\nHybrid\nFull-time\nApply\nSave\nAbout the job\nRemote",
+    "https://www.linkedin.com/jobs/view/123");
+  assert.equal(draft.company, "Example Technologies Pvt Ltd");
+  assert.equal(draft.role, "Salesforce Developer");
+  assert.equal(draft.location, "Ahmedabad, Gujarat, India");
+  assert.equal(draft.mode, "Hybrid");
+  assert.equal(draft.source, "LinkedIn");
+  assert.equal(parseJobCapture("Backend Engineer\nAcme\nPune").company, "Acme");
+  assert.equal(parseJobCapture("Developer at Acme\nMumbai (On-site)").mode, "On-site");
+});
+
+test("unclear headers stay editable and explicit labels take priority", () => {
+  assert.equal(parseJobCapture("Product Manager\nData Analyst").company, undefined);
+  assert.equal(parseJobCapture("About the job\nDeveloper\nExample").role, undefined);
+  assert.equal(parseJobCapture("Developer at Example\nCompany: Other").company, "Other");
+  assert.equal(parseJobCapture("Developer at Example\nCompany: One\nCompany: Two").company, undefined);
+  assert.equal(parseJobCapture("Developer at Example\nHybrid\nRemote").mode, undefined);
+});
+
+test("unpacked extension uses the current web parser", async () => {
+  const { execFileSync } = await import("node:child_process");
+  const { fileURLToPath } = await import("node:url");
+  execFileSync(process.execPath, [fileURLToPath(new URL("../../scripts/sync-capture.mjs", import.meta.url)), "--check"]);
+});

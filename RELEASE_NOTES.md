@@ -2,7 +2,8 @@
 
 JobTrack V3 makes keeping applications organized easier without requiring paid AI APIs.
 
-- **Quick capture:** paste job text or a supported posting URL to review an editable draft; owner-scoped posting identities prevent duplicate new records.
+- **Smart capture** — Paste a job header in Quick import or the extension. Review suggestions locally and check for duplicate postings before saving.
+- **Mobile workspace** — Use quick navigation, compact Discover tabs, a pipeline stage picker and a sticky save bar. The application editor no longer shows templates or salary controls. Templates are available separately and existing amounts remain in exports.
 - **Browser capture extension:** free unpacked Chrome/Edge extension with explicit capture, minimal permissions, and a review step.
 - **Discover Jobs:** search up to eight connected employer boards (Greenhouse, Lever, Himalayas; Ashby link-only), optional Jooble India results, unified filters, bookmarks and external platform shortcuts.
 - **Résumé recommendations:** consent-based, bounded browser-local PDF skill extraction, editable profile, transparent skill coverage and role/location/work-mode/experience evidence with strong and potential matches.

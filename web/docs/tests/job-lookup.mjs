@@ -1,7 +1,12 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { createLookupLimiter, descriptionText, planLookup, retrievePosting } from "../../src/server/job-lookup.ts";
 import { load } from "./load-ts.mjs";
+
+const target = load("features/applications/lookup-target");
+const { planLookup } = target;
+const { createLookupLimiter, descriptionText, retrievePosting } = load("server/job-lookup", {
+  "../features/applications/lookup-target": target,
+});
 
 const gh = "https://job-boards.greenhouse.io/acme/jobs/123?tracking=1#top";
 const lever = "https://jobs.eu.lever.co/acme/12345678-1234-1234-1234-123456789ABC/apply?source=test";

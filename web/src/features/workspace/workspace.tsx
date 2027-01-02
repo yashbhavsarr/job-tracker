@@ -3,7 +3,7 @@
 import { useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Bell, BriefcaseBusiness, ChevronRight, ListChecks, Menu, PanelLeftClose, PanelLeftOpen, X } from "lucide-react";
+import { Search, Bell, BriefcaseBusiness, ChevronRight, ListChecks, Menu, PanelLeftClose, PanelLeftOpen, X } from "lucide-react";
 import { Brand } from "@/components/links";
 import ThemeToggle from "@/components/theme-toggle";
 import { ApplicationFiltersProvider } from "../applications/filters";
@@ -57,6 +57,26 @@ function Navigation({ authenticated, collapsed = false, onNavigate, owner }: {
           {label === "Discover Jobs" && owner && !collapsed && <JobAlertBadge owner={owner} />}
         </Link>
       ))}
+    </nav>
+  );
+}
+
+function MobileNavigation({ authenticated }: { authenticated: boolean }) {
+  const path = usePathname();
+  const shortcuts = new Map([
+    ["Overview", "Home"], ["Discover Jobs", "Discover"], ["Applications", "Jobs"],
+    ["Pipeline", "Pipeline"], ["Calendar", "Calendar"],
+  ]);
+  return (
+    <nav aria-label="Quick navigation" className="mobile-nav fixed inset-x-0 bottom-0 z-10 flex border-t border-line bg-panel md:hidden">
+      {workspaceLinks(authenticated).filter(link => !link.disabled && shortcuts.has(link.label)).map(link => {
+        const Icon = link.label === "Discover Jobs" ? Search : link.icon;
+        return <Link key={link.href} href={link.href} aria-current={path === link.href ? "page" : undefined}
+          className="flex min-w-0 flex-1 flex-col items-center gap-1 py-2 text-[.6875rem] font-medium text-muted aria-[current=page]:font-bold aria-[current=page]:text-brand">
+          <span className="grid h-7 w-11 place-items-center rounded-full"><Icon size={19} aria-hidden /></span>
+          {shortcuts.get(link.label)}
+        </Link>;
+      })}
     </nav>
   );
 }
@@ -121,7 +141,7 @@ export function Workspace({ children, accountMenu, notifications, owner }: { chi
         </div>
       </dialog>
       <div className="min-w-0 flex-1">
-        <header className="flex h-16 items-center gap-2 border-b border-line bg-panel px-3 sm:px-6">
+        <header className="workspace-top flex h-16 items-center gap-2 border-b border-line bg-panel px-3 sm:px-6">
           <button className={control + " md:hidden"} aria-label="Open navigation" onClick={() => drawer.current?.showModal()}>
             <Menu size={20} />
           </button>
@@ -139,6 +159,7 @@ export function Workspace({ children, accountMenu, notifications, owner }: { chi
         <main className="mx-auto max-w-7xl p-3 sm:p-5 xl:p-7">
           <ApplicationFiltersProvider>{children}</ApplicationFiltersProvider>
         </main>
+        <MobileNavigation authenticated={authenticated} />
       </div>
     </div>
   );

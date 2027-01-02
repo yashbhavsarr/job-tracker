@@ -1,4 +1,4 @@
-﻿import { readableDay, salaryRange } from "./salary";
+﻿import { readableDay } from "./salary";
 import { useSyncExternalStore } from "react";
 import { ApplicationTasks } from "../tasks/application-tasks";
 import { Dialog } from "@/components/dialog";
@@ -12,11 +12,10 @@ export function Details({ item, close, edit, remove, demo, schedule, refresh, du
   today: string; duplicate: () => void; demo: boolean; refresh: () => void; schedule: () => void; item: Application; close: () => void; edit: () => void; remove: () => void;
 }) {
   const hydrated = useSyncExternalStore(subscribe, () => true, () => false);
-  const salary = salaryRange(item.salaryMin, item.salaryMax, item.currency);
   const fields = [
     ["Company", item.company], ["Status", item.status], ["Location", item.location],
     ...(!demo ? [["Source", item.source || "Unknown"]] : []),
-    ["Work mode", item.mode], ["Salary (" + (item.currency ?? "INR") + ")", salary || "—"], [item.status === "Saved" ? "Saved" : "Applied", readableDay(item.date)],
+    ["Work mode", item.mode], [item.status === "Saved" ? "Saved" : "Applied", readableDay(item.date)],
     ...(demo ? [] : [["Recruiter", item.contact ? [item.contact.name, item.contact.email].filter(Boolean).join(" · ") : "—"]]),
     ["Follow-up", item.followUp], ...(demo ? [["Interview", item.interviewDate]] : []),
     ["Job description", item.description], ["Notes", item.notes],

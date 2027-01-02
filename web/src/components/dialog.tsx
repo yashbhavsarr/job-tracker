@@ -14,7 +14,7 @@ export function Dialog({ title, children, close }: { title: string; children: Re
 
   return (
     <dialog ref={ref} aria-labelledby={heading} onCancel={event => { event.preventDefault(); close(); }}
-      className="m-auto max-h-[90dvh] w-[min(92vw,40rem)] rounded-card border border-line bg-panel text-ink shadow-xl backdrop:bg-black/50">
+      className="jt-dialog m-auto overflow-y-auto overscroll-contain max-h-[90dvh] w-[min(92vw,40rem)] rounded-card border border-line bg-panel text-ink shadow-xl backdrop:bg-black/50">
       <header className="sticky top-0 z-10 flex items-center justify-between gap-4 border-b border-line bg-panel px-5 py-3">
         <h2 id={heading} className="text-lg font-semibold wrap-anywhere">{title}</h2>
         <button type="button" aria-label="Close" className="grid size-10 shrink-0 place-items-center rounded-lg hover:bg-paper" onClick={close}><X /></button>

@@ -74,7 +74,7 @@ async function writeChange(client: SessionClient, userId: string, change: Applic
 
 export async function mutateApplication(input: ApplicationChange): Promise<MutationResult> {
   const parsed = applicationChange.safeParse(input);
-  if (!parsed.success) return { error: "Check the application details, dates, URL and salary range." };
+  if (!parsed.success) return { error: "Check the application details, dates and posting URL." };
   const context = await getAccountContext();
   if (!context || await hasRecovery(context.user)) return { error: "Please log in again." };
   try {

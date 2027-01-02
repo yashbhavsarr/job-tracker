@@ -6,8 +6,6 @@ import { ResumeSelector } from "../resumes/selector";
 import { initialResume, resumeChange, type ResumeChoice } from "../resumes/model";
 import { RecruiterSelector } from "../recruiters/selector";
 import { blankApplication } from "./fields";
-import { salaryRange } from "./salary";
-import { Templates } from "./templates";
 import { CapturePanel } from "./capture-panel";
 import type { CaptureDraft } from "./quick-capture";
 import { duplicateMatches } from "./posting-identity";
@@ -71,9 +69,6 @@ export function Editor({ item, draft, close, today, save, busy, failure, demo, r
     if (matches.length && !confirmed) return setError("Review the possible duplicates before saving.");
     if (capture && !modeConfirmed) return setError("Choose the work mode before saving.");
     if (!data.company.trim() || !data.role.trim()) return setError("Enter a company and job role.");
-    if (data.salaryMin && data.salaryMax && Number(data.salaryMin) > Number(data.salaryMax)) {
-      return setError("Maximum salary must be at least the minimum salary.");
-    }
     if (data.url && !/^https?:\/\//i.test(data.url)) return setError("Use an HTTP or HTTPS posting URL.");
     setError("");
     const recruiterId = recruiter === (item?.contact?.id ?? "") ? undefined : recruiter || null;
@@ -85,7 +80,7 @@ export function Editor({ item, draft, close, today, save, busy, failure, demo, r
     return (
       <label>{label}
         <input className="field" type={type} required={required} maxLength={key === "url" ? 2048 : 120}
-          min={type === "number" ? 0 : undefined} max={key === "date" ? today : undefined} step={type === "number" ? "0.01" : undefined}
+          max={key === "date" ? today : undefined}
           value={data[key]} onChange={event => change(key, event.target.value)} />
       </label>
     );
@@ -93,19 +88,22 @@ export function Editor({ item, draft, close, today, save, busy, failure, demo, r
 
   return (
     <Dialog title={item ? "Edit application" : capture ? "Quick import" : "Add application"} close={close}>
-      {!demo && capture && <CapturePanel initialUrl={captureDraft?.url} busy={busy} apply={(fields, fetched) => {
-        setData(current => ({ ...current, ...fields }));
+      {!demo && capture && <CapturePanel initialUrl={captureDraft?.url} busy={busy} apply={fields => {
+        setData(current => {
+          const draft = { ...current };
+          for (const key of ["company", "role", "location", "source", "url", "description"] as const) {
+            if (!current[key]?.trim() && fields[key]) Object.assign(draft, { [key]: fields[key] });
+          }
+          if (!modeConfirmed && fields.mode) draft.mode = fields.mode;
+          return draft;
+        });
         if (fields.mode) setModeConfirmed(true);
-        else if (fetched) setModeConfirmed(false);
         setError("");
       }} />}
-      {!demo && !item && !capture && <div className="mb-4 text-sm"><Templates apply={fields => setData(current => ({ ...current, ...fields, currency: "INR" }))} /></div>}
       <form onSubmit={submit}>
         <fieldset disabled={busy} className="grid min-w-0 grid-cols-1 gap-4 text-sm sm:grid-cols-2">
           {input("company", "Company *", "text", true)}
           {input("role", "Job role *", "text", true)}
-          {!demo && <RecruiterSelector company={data.company} value={recruiter} change={id => { setRecruiter(id); setError(""); }} />}
-          {!demo && <ResumeSelector choices={choices} selected={resume} change={setResume} />}
           {input("location", "Location")}
           <label>Work mode
             <select className="field" required={capture} value={modeConfirmed ? data.mode : ""} onChange={event => {
@@ -129,19 +127,8 @@ export function Editor({ item, draft, close, today, save, busy, failure, demo, r
             </select>
           </label>
           {input("date", data.status === "Saved" ? "Saved date *" : "Application date *", "date", true)}
-          {data.currency === "USD" ? (
-            <div className="rounded-xl bg-paper p-3 sm:col-span-2">
-              <p>Legacy salary (USD) · {salaryRange(data.salaryMin, data.salaryMax, "USD")}</p>
-              <button type="button" className="secondary mt-2" onClick={() =>
-                setData({ ...data, currency: "INR", salaryMin: "", salaryMax: "" })}>Replace with INR</button>
-            </div>
-          ) : <>
-            {input("salaryMin", "Minimum salary (₹)", "number")}
-            {input("salaryMax", "Maximum salary (₹)", "number")}
-            {(data.salaryMin || data.salaryMax) && <output className="font-medium text-brand sm:col-span-2">
-              {salaryRange(data.salaryMin, data.salaryMax)}
-            </output>}
-          </>}
+          {!demo && <RecruiterSelector company={data.company} value={recruiter} change={id => { setRecruiter(id); setError(""); }} />}
+          {!demo && <ResumeSelector choices={choices} selected={resume} change={setResume} />}
           {input("followUp", "Follow-up date", "date")}
           {input("interviewDate", demo ? "Interview date" : "Application interview date", "date")}
           <div className="sm:col-span-2">{input("url", "Posting URL", "url")}</div>
@@ -151,7 +138,7 @@ export function Editor({ item, draft, close, today, save, busy, failure, demo, r
               <textarea className="field" rows={3} maxLength={4000} value={data[key]} onChange={event => change(key, event.target.value)} />
             </label>
           ))}
-          <div className="sm:col-span-2">
+          <div className="editor-actions sm:col-span-2">
             {(error || failure) && <p role="alert" className="mb-3 font-medium text-ink">{error || failure}</p>}
             <div className="flex flex-wrap justify-end gap-3">
               <button type="button" className="secondary" onClick={close}>Cancel</button>

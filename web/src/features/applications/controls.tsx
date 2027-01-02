@@ -10,6 +10,6 @@ export function StatusSelect({ item, move, disabled, id }: { id?: string; item: 
 }
 
 export function Search({ query, change }: { query: string; change: (query: string) => void }) {
-  return <input type="search" aria-label="Search by company or role" placeholder="Search company or role"
+  return <input type="search" aria-label="Search by company or role" placeholder="Company or role"
     className="field" value={query} onChange={event => change(event.target.value)} />;
 }

@@ -2,7 +2,9 @@
 
 import { useEffect, useOptimistic, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Confirm } from "@/components/dialog";
+import { Templates } from "./templates";
+import { blankApplication } from "./fields";
+import { Confirm, Dialog as Modal } from "@/components/dialog";
 import { Feedback } from "@/features/auth/feedback";
 import type { Application, ApplicationFields, ApplicationSummary, Status } from "@/types/application";
 import type { ApplicationChange, MutationResult } from "./validation";
@@ -13,6 +15,7 @@ import { Details } from "./details";
 import { InterviewEditor } from "../interviews/editor";
 
 type Dialog =
+  | { action: "templates" }
   | { action: "add"; draft?: ApplicationFields; capture?: boolean }
   | { action: "edit" | "detail" | "schedule"; item: Application }
   | { action: "delete"; item: ApplicationSummary };
@@ -120,7 +123,7 @@ export function ApplicationManager({ records, today, load, mutate, demo = false,
     <>
       {!dialog && error && <Feedback state="error">{error}</Feedback>}
       {success && (
-        <div className="pointer-events-none fixed inset-x-4 bottom-4 z-20 mx-auto max-w-sm rounded-xl border border-line shadow-lg">
+        <div className="pointer-events-none fixed inset-x-4 bottom-[calc(5rem+env(safe-area-inset-bottom))] md:bottom-4 z-20 mx-auto max-w-sm rounded-xl border border-line shadow-lg">
           <Feedback state="success">{success}</Feedback>
         </div>
       )}
@@ -130,18 +133,22 @@ export function ApplicationManager({ records, today, load, mutate, demo = false,
       ) : (
         <ApplicationList company={company} records={visible} move={move} open={open} busy={busy} demo={demo}
           add={() => { setError(""); setSuccess(""); setDialog({ action: "add" }); }}
+          templates={() => { setError(""); setSuccess(""); setDialog({ action: "templates" }); }}
           quickCapture={() => { setError(""); setSuccess(""); setDialog({ action: "add", capture: true }); }} />
       )}
+      {dialog?.action === "templates" && <Modal title="Templates" close={close}>
+        <Templates apply={fields => setDialog({ action: "add", draft: { ...blankApplication(today), ...fields } })} />
+      </Modal>}
       {(dialog?.action === "add" || dialog?.action === "edit") && (
         <Editor records={records} capture={dialog.action === "add" && !!dialog.capture} draft={dialog.action === "add" ? dialog.draft : undefined} item={dialog.action === "edit" ? dialog.item : undefined} close={close} today={today} busy={busy}
           demo={demo} failure={error} save={save} />
       )}
       {dialog?.action === "detail" && <Details item={dialog.item} close={close} demo={demo} today={today}
         duplicate={() => {
-          const { company, role, location, mode, currency, source, description, salaryMin, salaryMax, url } = dialog.item;
+          const { company, role, location, mode, source, description, url } = dialog.item;
           setDialog({ action: "add", draft: {
-            company, role, location, mode, currency, source, description, salaryMin, salaryMax, url,
-            status: "Saved", date: today, notes: "", followUp: "", interviewDate: "",
+            company, role, location, mode, source, description, url,
+            status: "Saved", date: today, notes: "", followUp: "", interviewDate: "", salaryMin: "", salaryMax: "",
           } });
         }}
         refresh={() => void open(dialog.item, "detail")}
