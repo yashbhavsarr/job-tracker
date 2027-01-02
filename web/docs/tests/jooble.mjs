@@ -85,5 +85,8 @@ test("search quotas and authorization fail closed before making requests", async
   assert.equal(calls, 0);
   for (let i=0;i<3;i++) assert.equal((await searchJooble(query)).ok, true);
   assert.equal((await searchJooble(query)).ok, false);
-  assert.equal(calls, 3);
+  assert.equal(calls, 1);
+  account = {user:{id:"other"}};
+  assert.equal((await searchJooble(query)).ok, true);
+  assert.equal(calls, 2);
 });

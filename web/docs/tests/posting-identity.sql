@@ -56,6 +56,10 @@ begin
     ('https://www.indeed.co.in/viewjob?from=search&jk=ABCDEF0123456789', 'indeed:abcdef0123456789'),
     ('https://job-boards.greenhouse.io/acme/jobs/987?gh_src=x', 'greenhouse:acme:987'),
     ('https://jobs.lever.co/acme/12345678-1234-1234-1234-123456789ABC', 'lever:jobs.lever.co:acme:12345678-1234-1234-1234-123456789abc'),
+    ('https://in.jooble.org/jdp/-987?ref=one', 'jooble:-987'),
+    ('https://himalayas.app/companies/acme/jobs/developer/apply', 'himalayas:acme:developer'),
+    ('https://jobs.ashbyhq.com/acme/12345678-1234-1234-1234-123456789ABC/application', 'ashby:acme:12345678-1234-1234-1234-123456789abc'),
+    ('http://jooble.org/jdp/-987', null),
     ('https://example.com/careers', null),
     ('https://example.com/careers', null),
     ('https://linkedin.com.example.org/jobs/view/123', null),
@@ -69,6 +73,14 @@ begin
     if actual is distinct from sample.expected then raise exception 'Unexpected identity for %: %', sample.url, actual; end if;
   end loop;
 
+  begin
+    insert into public.applications(company_id, role, saved_on, posting_url)
+      values (employer, 'Duplicate Jooble', current_date, 'https://jooble.org/jdp/-987?ref=two');
+    raise exception 'Duplicate Jooble accepted';
+  exception when unique_violation then
+    get stacked diagnostics violated_constraint = constraint_name;
+    if violated_constraint <> 'applications_owner_posting_key' then raise; end if;
+  end;
   update public.applications set posting_url = null where id = second_app;
   if (select posting_identity from public.applications where id = second_app) is not null then
     raise exception 'Released URL retained identity';

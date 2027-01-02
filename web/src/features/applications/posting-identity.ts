@@ -24,6 +24,20 @@ export function postingIdentity(value: string): string | null {
     const match = /^\/([A-Za-z0-9_-]{1,100})\/([a-fA-F0-9]{8}-[a-fA-F0-9]{4}-[a-fA-F0-9]{4}-[a-fA-F0-9]{4}-[a-fA-F0-9]{12})\/?$/.exec(path);
     if (match) return "lever:" + host + ":" + match[1] + ":" + match[2].toLowerCase();
   }
+  if (/^https:\/\//i.test(value)) {
+    if (host === "in.jooble.org" || host === "jooble.org") {
+      const match = /^\/jdp\/(-?\d{1,25})$/.exec(path);
+      if (match) return "jooble:" + match[1];
+    }
+    if (host === "himalayas.app") {
+      const match = /^\/companies\/([a-z0-9-]{1,100})\/jobs\/([a-z0-9-]{1,150})(?:\/apply)?\/?$/.exec(path);
+      if (match && match[1].length + match[2].length <= 189) return "himalayas:" + match[1] + ":" + match[2];
+    }
+    if (host === "jobs.ashbyhq.com") {
+      const match = /^\/([A-Za-z0-9_-]{1,100})\/([a-fA-F0-9]{8}-[a-fA-F0-9]{4}-[a-fA-F0-9]{4}-[a-fA-F0-9]{4}-[a-fA-F0-9]{12})(?:\/application)?\/?$/.exec(path);
+      if (match) return "ashby:" + match[1] + ":" + match[2].toLowerCase();
+    }
+  }
   return null;
 }
 

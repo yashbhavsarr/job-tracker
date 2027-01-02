@@ -6,8 +6,8 @@ export type Provider = "Greenhouse" | "Lever" | "Lever EU" | "Ashby" | "Himalaya
 export type Board = { provider: Provider; slug: string; name: string };
 export type Job = { id: string; board: string; company: string; role: string; location: string;
   mode?: ApplicationFields["mode"]; url: string; description: string; date?: string; dateKind?: "Updated" | "Posted"; origin?: "Jooble" | "Himalayas"; expiresAt?: number };
-export type Feed = { board: Board; jobs: Job[]; error?: string; limited?: boolean; fetchedAt?: string };
-export const maxBoards = 3;
+export type Feed = { board: Board; jobs: Job[]; error?: string; limited?: boolean; fetchedAt?: string; cached?: boolean };
+export const maxBoards = 8;
 export const maxBookmarks = 300;
 
 export function boardKey(board: Board) { return board.provider + ":" + board.slug; }
@@ -105,7 +105,7 @@ export function matchesLocation(value: string, query: string) {
 }
 
 export function filterJobs(feeds: Feed[], filters: { query: string; location: string; mode: string; days: string; bookmarked: boolean; hideTracked: boolean },
-  bookmarks: string[], records: ApplicationSummary[], now: number) {
+  bookmarks: string[], records: ApplicationSummary[], now: number, indexedJobs: Job[] = []) {
   const seen = new Set<string>();
   const bookmarkIds = new Set(bookmarks);
   const trackedIds = new Set<string>();
@@ -114,10 +114,10 @@ export function filterJobs(feeds: Feed[], filters: { query: string; location: st
     const fromURL = postingIdentity(record.url ?? "") ?? himalayasPosting(record.url)?.id;
     if (fromURL) trackedIds.add(fromURL);
   }
-  return feeds.flatMap(feed => feed.jobs).filter(job => {
+  return [...feeds.flatMap(feed => feed.jobs), ...indexedJobs].filter(job => {
     if (seen.has(job.id)) return false;
     seen.add(job.id);
-    if (!matchesWords([job.role, job.company, job.description].join(" "), filters.query) || !matchesLocation(job.location, filters.location)) return false;
+    if (job.origin !== "Jooble" && (!matchesWords([job.role, job.company, job.description].join(" "), filters.query) || !matchesLocation(job.location, filters.location))) return false;
     if (filters.mode && (job.mode ?? "Unknown") !== filters.mode) return false;
     if (filters.days) {
       const date = job.date ? Date.parse(job.date) : NaN;
@@ -131,4 +131,20 @@ export function filterJobs(feeds: Feed[], filters: { query: string; location: st
 export function captureJob(job: Job): CaptureDraft {
   return { company: job.company, role: job.role, location: job.location, url: job.url,
     source: job.origin ? "Other" : "Company website", description: job.description, ...(job.mode ? { mode: job.mode } : {}) };
+}
+
+// Different provider IDs can refer to distinct requisitions. Warn rather than merge.
+export function possibleDuplicateIds(jobs: Job[]) {
+  const groups = new Map<string, Job[]>();
+  for (const job of jobs) {
+    if (!job.company.trim() || !job.role.trim() || !job.location.trim()) continue;
+    const key = JSON.stringify([job.company, job.role, job.location].map(value => searchTerms(value).join(" ")));
+    groups.set(key, [...(groups.get(key) ?? []), job]);
+  }
+  const duplicates = new Set<string>();
+  for (const group of groups.values()) {
+    if (new Set(group.map(job => job.origin ?? job.board.split(":")[0])).size > 1)
+      group.forEach(job => duplicates.add(job.id));
+  }
+  return duplicates;
 }

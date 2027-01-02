@@ -18,7 +18,7 @@ test.describe("Phase 18 Discover release regression", () => {
     await expect(page.getByRole("alert").filter({ hasText: "public Greenhouse or Lever board URL" })).toBeVisible();
     await url.fill("https://job-boards.greenhouse.io/jobtrack-fixture");
     await add.click();
-    await expect(boards.getByText("1/3 connected")).toBeVisible();
+    await expect(boards.getByText("1/8 connected")).toBeVisible();
     await name.fill("Ashby fixture");
     await url.fill("https://jobs.ashbyhq.com/fixture-company");
     await add.click();
@@ -30,7 +30,7 @@ test.describe("Phase 18 Discover release regression", () => {
     await add.click();
     await expect(boards.getByRole("link", { name: "Open board" })).toHaveAttribute("href", "https://himalayas.app/companies/fixture-company/jobs");
     await boards.getByRole("button", { name: "Remove board Remote fixture" }).click();
-    await expect(boards.getByText("1/3 connected")).toBeVisible();
+    await expect(boards.getByText("1/8 connected")).toBeVisible();
 
     await name.fill("Duplicate");
     await url.fill("https://job-boards.greenhouse.io/jobtrack-fixture");
@@ -63,10 +63,13 @@ test.describe("Phase 18 Discover release regression", () => {
       await page.setViewportSize({ width, height: 900 });
       await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
     }
-    await navigation.getByRole("link", { name: "India search" }).click();
-    await expect(page.getByRole("region", { name: "India job search" })).toBeVisible();
-    await expect(navigation.getByRole("link", { name: "India search" })).toHaveAttribute("aria-current", "location");
-    await expect(page.getByRole("region", { name: "Discovered jobs" })).toBeHidden();
+    const search = page.getByRole("region", { name: "Search jobs" });
+    await expect(search.getByRole("button", { name: "Search jobs", exact: true })).toBeEnabled();
+    await search.getByRole("button", { name: "Use my preferences" }).click();
+    await expect(search.getByRole("searchbox", { name: "Job keyword" })).toHaveValue("Salesforce Developer");
+    await page.goto("/dashboard/discover#india-search");
+    await expect(page.getByRole("region", { name: "Discovered jobs" })).toBeVisible();
+    await expect(navigation.getByRole("link", { name: "Job results" })).toHaveAttribute("aria-current", "location");
     await page.setViewportSize({ width: 360, height: 900 });
     await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
     await page.setViewportSize({ width: 1440, height: 900 });
@@ -77,14 +80,14 @@ test.describe("Phase 18 Discover release regression", () => {
       await other.goto("/dashboard/discover#employer-boards");
       await other.evaluate(entries => Object.entries(entries).forEach(([key, value]) => localStorage.setItem(key, value)), first);
       await other.reload();
-      await expect(other.getByRole("region", { name: "Employer boards" }).getByText("0/3 connected")).toBeVisible();
+      await expect(other.getByRole("region", { name: "Employer boards" }).getByText("0/8 connected")).toBeVisible();
       await other.getByRole("navigation", { name: "Discover sections" }).getByRole("link", { name: "Recommendation profile" }).click();
       await expect(other.getByRole("textbox", { name: "Preferred role" })).toHaveValue("");
     } finally { await second.close(); }
     await navigation.getByRole("link", { name: "Employer boards" }).click();
-    await expect(boards.getByText("1/3 connected")).toBeVisible();
+    await expect(boards.getByText("1/8 connected")).toBeVisible();
     await boards.getByRole("button", { name: "Remove board " + fixture.name }).click();
-    await expect(boards.getByText("0/3 connected")).toBeVisible();
+    await expect(boards.getByText("0/8 connected")).toBeVisible();
     await navigation.getByRole("link", { name: "Recommendation profile" }).click();
     await profile.getByRole("button", { name: "Clear profile" }).click();
     await expect(profile.getByRole("textbox", { name: "Preferred role" })).toHaveValue("");
